@@ -1,0 +1,714 @@
+openapi: 3.1.0
+info:
+  title: Heritage Tracker REST API
+  version: "1.0"
+  summary: Accepted baseline REST API for Heritage Tracker
+  description: |
+    Heritage Tracker REST API specification.
+
+    **Status:** Accepted baseline
+    **Last updated:** 2026-12-19
+
+    ## Conventions
+
+    - Base path: `/api/v1`
+    - Transport: HTTPS in deployed environments
+    - Content type: `application/json` for JSON responses
+    - Authentication: Supabase access token in `Authorization: Bearer <token>`
+    - Language: English only
+    - IDs: positive integer values represented as JSON numbers
+    - User IDs are never accepted from client input.
+
+    ## Pagination
+
+    List endpoints use:
+
+    - `page`: optional integer, default `1`, minimum `1`
+    - `limit`: optional integer, default `20`, range `1..100`
+
+    Responses include a `pagination` object. For zero results, `totalPages` is `0`.
+
+    ## Error envelope
+
+    Errors use a consistent JSON envelope. Do not expose SQL text, database details,
+    stack traces, or credentials.
+
+    ## Implementation notes
+
+    - Use a single consistent JSON encoder and error writer.
+    - Validate numeric path parameters before calling services.
+    - Reject invalid `page`, `limit`, and country formats.
+    - Use parameterized SQL; never concatenate raw user input into SQL.
+    - Escape `%` and `_` if search semantics require literal substring matching.
+    - Return deterministic ordering for every paginated endpoint.
+    - Derive `user_id` only from the verified request principal.
+    - Consider generating/validating handlers and client types from this OpenAPI
+      document as the API stabilizes.
+  x-status: Accepted baseline
+  x-last-updated: "2026-12-19"
+
+servers:
+  - url: /api/v1
+    description: API base path. Use HTTPS in deployed environments.
+
+tags:
+  - name: Sites
+    description: Public World Heritage catalogue
+  - name: Countries
+    description: Country filter options
+  - name: Visited sites
+    description: Authenticated user's visited properties
+  - name: Statistics
+    description: Authenticated user's personal statistics
+
+paths:
+  /sites:
+    get:
+      tags:
+        - Sites
+      operationId: listSites
+      summary: List, search, and filter properties
+      description: |
+        Public catalogue list with optional personalized visited state.
+
+        `inscriptionYear` is `null` when unavailable. `visited` is `false` for
+        anonymous requests. If a Bearer token is supplied but invalid, return
+        `401` rather than silently treating the caller as anonymous.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Keyword"
+        - $ref: "#/components/parameters/Country"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteListResponse"
+              example:
+                data:
+                  - id: 123
+                    name: Fujisan, sacred place and source of artistic inspiration
+                    category: Cultural
+                    countries:
+                      - code: JP
+                        name: Japan
+                    inscriptionYear: 2013
+                    visited: true
+                pagination:
+                  page: 1
+                  limit: 20
+                  totalItems: 1
+                  totalPages: 1
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /sites/{siteID}:
+    get:
+      tags:
+        - Sites
+      operationId: getSite
+      summary: Get property details
+      description: |
+        Returns one property's details. Authentication is not required.
+
+        Nullable descriptive fields and `inscriptionYear` are returned as `null`
+        when unavailable.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/SiteID"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteDetailResponse"
+              example:
+                data:
+                  id: 123
+                  name: Fujisan, sacred place and source of artistic inspiration
+                  category: Cultural
+                  countries:
+                    - code: JP
+                      name: Japan
+                  inscriptionYear: 2013
+                  shortDescription: A sacred mountain...
+                  description: Located on Honshu Island...
+                  justification: "Criterion (iii): ..."
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /countries:
+    get:
+      tags:
+        - Countries
+      operationId: listCountries
+      summary: List country options
+      description: |
+        Returns country options for the country filter.
+
+        Sort by English display name ascending.
+      security: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CountryListResponse"
+              example:
+                data:
+                  - code: FR
+                    name: France
+                  - code: JP
+                    name: Japan
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /me/visited-sites:
+    get:
+      tags:
+        - Visited sites
+      operationId: listVisitedSites
+      summary: List the current user's visited properties
+      description: |
+        Returns only the authenticated user's visited properties.
+
+        The user identity is taken from the verified JWT `sub` claim.
+
+        Sort by `visited_sites.created_at DESC`, then `site_id ASC`. `visitedAt`
+        is the time the status was added, not a user-entered visit date.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisitedSiteListResponse"
+              example:
+                data:
+                  - id: 123
+                    name: Fujisan, sacred place and source of artistic inspiration
+                    category: Cultural
+                    countries:
+                      - code: JP
+                        name: Japan
+                    inscriptionYear: 2013
+                    visited: true
+                    visitedAt: "2026-12-18T10:30:00Z"
+                pagination:
+                  page: 1
+                  limit: 20
+                  totalItems: 1
+                  totalPages: 1
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /me/visited-sites/{siteID}:
+    put:
+      tags:
+        - Visited sites
+      operationId: markSiteVisited
+      summary: Mark a property as visited
+      description: |
+        Marks a property as visited. Request body is empty.
+
+        This operation is idempotent. `204 No Content` is returned when the
+        record is inserted or already marked visited. The database
+        implementation should use
+        `INSERT ... ON CONFLICT (user_id, site_id) DO NOTHING`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SiteID"
+      responses:
+        "204":
+          description: Success, including already-existing record
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      tags:
+        - Visited sites
+      operationId: unmarkSiteVisited
+      summary: Remove visited status
+      description: |
+        Removes the current user's visited status. Request body is empty.
+
+        `204 No Content` is returned when the record is deleted or was already
+        absent. The delete query must include both the verified `user_id` and
+        `site_id`.
+
+        A nonexistent property also produces no matching visited row; this
+        endpoint therefore returns `204` for an absent record rather than
+        revealing whether a property ID exists.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/SiteID"
+      responses:
+        "204":
+          description: Success, including already-absent record
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /me/statistics:
+    get:
+      tags:
+        - Statistics
+      operationId: getStatistics
+      summary: Get the current user's statistics
+      description: Returns the current user's visited-property count.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatisticsResponse"
+              example:
+                data:
+                  visitedSitesCount: 25
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Supabase access token. Protected operations take the user identity from
+        the verified JWT `sub` claim. User IDs are never accepted from client
+        input.
+
+  parameters:
+    SiteID:
+      name: siteID
+      in: path
+      required: true
+      description: Positive integer property identifier.
+      schema:
+        $ref: "#/components/schemas/PositiveIntegerId"
+    Keyword:
+      name: keyword
+      in: query
+      required: false
+      description: |
+        Case-insensitive partial name match. An empty or omitted value means no
+        filter.
+      schema:
+        type: string
+      example: fuji
+    Country:
+      name: country
+      in: query
+      required: false
+      description: Two-character ISO alpha-2 code.
+      schema:
+        type: string
+        minLength: 2
+        maxLength: 2
+      example: JP
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Page number. Default `1`; minimum `1`.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      example: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size. Default `20`; range `1..100`.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      example: 20
+
+  responses:
+    ValidationError:
+      description: Invalid path or query parameter
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: The page parameter must be greater than or equal to 1.
+    Unauthorized:
+      description: Missing or invalid authentication
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: Missing or invalid authentication.
+    NotFound:
+      description: Requested property does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: NOT_FOUND
+              message: Requested property does not exist.
+    InternalServerError:
+      description: Unexpected server-side failure
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: INTERNAL_SERVER_ERROR
+              message: Unexpected server-side failure.
+
+  schemas:
+    PositiveIntegerId:
+      type: integer
+      minimum: 1
+      description: Positive integer value represented as a JSON number.
+      examples:
+        - 123
+
+    Country:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 2
+          description: Two-character ISO alpha-2 code.
+          examples:
+            - JP
+        name:
+          type: string
+          description: English display name.
+          examples:
+            - Japan
+
+    SiteSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - category
+        - countries
+        - inscriptionYear
+        - visited
+      properties:
+        id:
+          $ref: "#/components/schemas/PositiveIntegerId"
+        name:
+          type: string
+          examples:
+            - Fujisan, sacred place and source of artistic inspiration
+        category:
+          type: string
+          examples:
+            - Cultural
+        countries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Country"
+        inscriptionYear:
+          type:
+            - integer
+            - "null"
+          description: Year of inscription. `null` when unavailable.
+          examples:
+            - 2013
+        visited:
+          type: boolean
+          description: |
+            Whether the authenticated user has marked the property visited.
+            `false` for anonymous requests.
+
+    SiteDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - category
+        - countries
+        - inscriptionYear
+        - shortDescription
+        - description
+        - justification
+      properties:
+        id:
+          $ref: "#/components/schemas/PositiveIntegerId"
+        name:
+          type: string
+          examples:
+            - Fujisan, sacred place and source of artistic inspiration
+        category:
+          type: string
+          examples:
+            - Cultural
+        countries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Country"
+        inscriptionYear:
+          type:
+            - integer
+            - "null"
+          description: Year of inscription. `null` when unavailable.
+          examples:
+            - 2013
+        shortDescription:
+          type:
+            - string
+            - "null"
+          description: Short description. `null` when unavailable.
+        description:
+          type:
+            - string
+            - "null"
+          description: Full description. `null` when unavailable.
+        justification:
+          type:
+            - string
+            - "null"
+          description: Justification for inscription. `null` when unavailable.
+
+    VisitedSite:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - category
+        - countries
+        - inscriptionYear
+        - visited
+        - visitedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/PositiveIntegerId"
+        name:
+          type: string
+          examples:
+            - Fujisan, sacred place and source of artistic inspiration
+        category:
+          type: string
+          examples:
+            - Cultural
+        countries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Country"
+        inscriptionYear:
+          type:
+            - integer
+            - "null"
+          description: Year of inscription. `null` when unavailable.
+          examples:
+            - 2013
+        visited:
+          type: boolean
+          description: Always `true` on the visited-sites list.
+        visitedAt:
+          type: string
+          format: date-time
+          description: |
+            Time the visited status was added, not a user-entered visit date.
+          examples:
+            - "2026-12-18T10:30:00Z"
+
+    Pagination:
+      type: object
+      additionalProperties: false
+      required:
+        - page
+        - limit
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          examples:
+            - 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples:
+            - 20
+        totalItems:
+          type: integer
+          minimum: 0
+          examples:
+            - 100
+        totalPages:
+          type: integer
+          minimum: 0
+          description: Total number of pages. `0` when there are zero results.
+          examples:
+            - 5
+
+    SiteListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SiteSummary"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    SiteDetailResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/SiteDetail"
+
+    CountryListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Country"
+
+    VisitedSiteListResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/VisitedSite"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    Statistics:
+      type: object
+      additionalProperties: false
+      required:
+        - visitedSitesCount
+      properties:
+        visitedSitesCount:
+          type: integer
+          minimum: 0
+          description: Current user's visited-property count.
+          examples:
+            - 25
+
+    StatisticsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Statistics"
+
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - UNAUTHORIZED
+        - NOT_FOUND
+        - INTERNAL_SERVER_ERROR
+      description: |
+        - `VALIDATION_ERROR`: Invalid path or query parameter (HTTP 400)
+        - `UNAUTHORIZED`: Missing or invalid authentication (HTTP 401)
+        - `NOT_FOUND`: Requested property does not exist (HTTP 404)
+        - `INTERNAL_SERVER_ERROR`: Unexpected server-side failure (HTTP 500)
+
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+      properties:
+        code:
+          $ref: "#/components/schemas/ErrorCode"
+        message:
+          type: string
+          description: Human-readable error message. Must not include SQL text, database details, stack traces, or credentials.
+          examples:
+            - The page parameter must be greater than or equal to 1.
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          $ref: "#/components/schemas/Error"
+      example:
+        error:
+          code: VALIDATION_ERROR
+          message: The page parameter must be greater than or equal to 1.
