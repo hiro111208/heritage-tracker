@@ -1,7 +1,7 @@
 # Heritage Tracker MVP Implementation Plan
 
 **Status:** Draft  
-**Date:** 2026-12-19  
+**Date:** 2026-12-20  
 **Source requirements:** `docs/product-requirements.md`  
 **Related baselines:** `docs/architecture.md`, `docs/database.md`, `docs/openapi.yaml`, `docs/testing-strategy.md`, `docs/development-guide.md`
 
@@ -36,7 +36,7 @@ Users need a simple catalogue of World Heritage properties and a private record 
 
 | Area | Current state |
 | ---- | ------------- |
-| Product requirements | Draft v0.5 |
+| Product requirements | Draft v0.6 |
 | Architecture, database, OpenAPI, testing strategy | Accepted baselines |
 | Backend | `go.mod` / `go.sum` only; `pgx` is present as an indirect dependency |
 | Frontend | Not created |
@@ -53,7 +53,9 @@ These decisions override or complete the written baselines where the baselines w
 | Architecture layout | Follow `docs/architecture.md` and `agents/rules/backend.md`. Treat the TypeScript `src/features/` layout in `agents/rules/architecture.md` as non-applicable to this Go/React repo. |
 | Detail visited state | `GET /sites/{siteID}` uses optional auth and returns `visited`. |
 | Invalid token on detail | If a Bearer token is present but invalid, return `401`. |
-| Mark / unmark surfaces | Catalogue cards and the detail page. |
+| Mark / unmark surfaces | Catalogue cards and the detail modal. |
+| Detail display | Property details open in a modal on the catalogue or visited list. Opening the modal does not change the URL. |
+| Legacy detail links | `/sites/:siteID` redirects to the catalogue and opens that property's modal. |
 | Visited count UI | Deferred. `GET /me/statistics` is implemented and tested. |
 | Search wildcards | Escape `%` and `_` so they match literally. |
 | Keyword validation | Trim whitespace. Empty after trim means no filter. Reject length > 100 with `400`. |
@@ -344,8 +346,10 @@ Routes:
 | Path | Page |
 | ---- | ---- |
 | `/` | Catalogue |
-| `/sites/:siteID` | Property detail |
 | `/visited` | Visited list |
+| `/sites/:siteID` | Redirect to `/` and open that property's detail modal |
+
+The dedicated property detail page is removed. Catalogue and visited-list selections open a modal on the current page.
 
 Catalogue:
 
@@ -356,18 +360,29 @@ Catalogue:
 - Previous/Next and `Page X of Y`
 - 20 items per page
 - No images
-- URL is the source of truth, so refresh and shared links restore results
+- URL is the source of truth for `keyword`, `country`, and `page`, so refresh and shared links restore results
+- Selecting a card opens the property detail modal and leaves the catalogue URL unchanged
 
-Detail:
+Detail modal:
 
+- Opens from a catalogue card or a visited-list item
+- Does not change the current path or query string
+- Loads `GET /sites/{siteID}`
 - Name, countries, category, inscription year, short description, description, justification
 - Nullable fields are omitted or shown as unavailable; they are not rendered as the string `null`
 - Signed-in users can mark or unmark visited
 - Catalogue text is rendered as plain text
+- Shows loading, not-found, and retryable error states inside the modal
+- Closes with a close control, Escape, or a backdrop click
+- Browser Back does not close the modal, because the URL did not change
+- Refresh closes the modal
+- After sign-in, return to the previous list URL; do not restore an open modal, because the modal is not part of the URL
+- `/sites/:siteID` redirects to `/` and opens that property's modal through in-app navigation state, without keeping the site id in the address bar
 
 Visited list:
 
 - Signed-in users see their visited properties, paginated
+- Selecting a visited item opens the same detail modal and leaves the visited-list URL unchanged
 - Signed-out users see a sign-in prompt
 - Empty list shows an explicit empty state
 
@@ -566,8 +581,12 @@ Existing Swagger Compose service remains and should continue to serve the update
 - Search button writes keyword and country into the URL and requests page 1
 - Changing page keeps the applied URL `keyword` and `country`
 - Pagination controls request the next/previous page and disable at the ends
-- Detail page renders name, countries, category, year, short description, description, and justification
-- Detail page renders nullable fields safely as text
+- Selecting a catalogue card opens the detail modal and leaves the catalogue URL unchanged
+- Selecting a visited-list item opens the detail modal and leaves the visited-list URL unchanged
+- Detail modal renders name, countries, category, year, short description, description, and justification
+- Detail modal renders nullable fields safely as text
+- Detail modal closes with the close control, Escape, and backdrop click
+- `/sites/:siteID` redirects to the catalogue and opens that property's modal
 - Catalogue text, including a script-like name, is rendered as text
 - Header shows sign-in when signed out and sign-out when signed in
 - After sign-in, navigation returns to the previous in-app URL, including filters
@@ -577,8 +596,8 @@ Existing Swagger Compose service remains and should continue to serve the update
 - Visited toggle updates only after a successful response
 - Failed toggle keeps the previous state and shows an error
 - Loading indicators appear while requests are in flight
-- Catalogue, detail, and visited-list load failures show retry
-- Unknown detail shows a not-found state
+- Catalogue, detail-modal, and visited-list load failures show retry
+- Unknown detail shows a not-found state in the modal
 - Empty and error states render explicit messages
 
 ### 5.5 E2E tests
@@ -592,19 +611,21 @@ Use fixture data, including one multi-country property and records with null des
 5. Keyword and country filter work together
 6. Combined filters can be cleared back to the unfiltered list
 7. Catalogue pagination shows 20 cards on page 1 when fixtures exceed 20
-8. Anonymous user opens a property detail page
+8. Anonymous user opens a property detail modal from the catalogue; the URL stays on the catalogue
 9. Search, country, and page survive refresh through the URL
 10. Browser back/forward restores `keyword`, `country`, and `page`
 11. CI test sign-in creates an authenticated session without Google UI
 12. After sign-in from `/visited` or a filtered catalogue URL, the user returns to that page
-13. Authenticated user marks a property visited from a card and from detail
-14. Visited state appears in the catalogue, detail page, and visited list
-15. User removes visited status
-16. User A cannot see User B's visited records
-17. User A cannot change User B's visited state through the UI
-18. Signed-out user cannot mark a property visited
-19. Signed-out user opening `/visited` sees a sign-in prompt
-20. Sign-out clears the session; `/visited` then shows the sign-in prompt
+13. Authenticated user marks a property visited from a card and from the detail modal
+14. Visited state appears in the catalogue, detail modal, and visited list
+15. Authenticated user opens a property detail modal from the visited list; the URL stays on `/visited`
+16. Opening `/sites/:siteID` redirects to the catalogue and opens that property's modal
+17. User removes visited status
+18. User A cannot see User B's visited records
+19. User A cannot change User B's visited state through the UI
+20. Signed-out user cannot mark a property visited
+21. Signed-out user opening `/visited` sees a sign-in prompt
+22. Sign-out clears the session; `/visited` then shows the sign-in prompt
 
 Manual check, not CI: real Google sign-in and sign-out against the Supabase project.
 
@@ -630,7 +651,7 @@ Work proceeds in the order below. Each step includes the model or sub-agent assi
 | 5 | Write failing JWT middleware tests, then implement JWKS verification, optional auth, and fail-closed behavior | Implementation: `grok-4.7-high`; security review: `security-reviewer` |
 | 6 | Write failing visited and statistics tests, then implement authenticated visited APIs scoped by JWT `sub` | Implementation: `grok-4.7-high`; security review: `security-reviewer` |
 | 7 | Scaffold the Vite + React + TypeScript + MUI app, routing, API client, and auth session handling | Implementation: `grok-4.7-medium` |
-| 8 | Implement catalogue, detail, visited pages, Search-button URL state, and visited toggles | Implementation: `grok-4.7-medium` |
+| 8 | Implement catalogue, detail modal, visited pages, Search-button URL state, and visited toggles | Implementation: `grok-4.7-medium` |
 | 9 | Add frontend unit tests and Playwright journeys with CI test JWTs | Implementation: `grok-4.7-high` |
 | 10 | Inspect the provided UNESCO CSV, then implement the repeatable importer | Implementation: `grok-4.7-high` after the CSV is provided |
 | 11 | Add GitHub Actions for format, vet, unit, integration, frontend, and E2E | Implementation: `grok-4.7-medium` |

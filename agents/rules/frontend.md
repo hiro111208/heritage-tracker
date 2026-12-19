@@ -9,6 +9,8 @@ paths:
 
 - Use React with TypeScript.
 
+- Mobile first design.
+
 ## Architecture
 
 - Use Package by Feature (organizing by business feature) as the base.
