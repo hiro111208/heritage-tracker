@@ -1,7 +1,7 @@
 ---
 tools: Read, Grep, Glob
 name: security-reviewer
-model: claude-opus-5[]
+model: grok-4.7[]
 description: Review code diffs from a security perspective
 ---
 

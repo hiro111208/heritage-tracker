@@ -1,7 +1,7 @@
 ---
 tools: Read, Grep, Glob, Bash
 name: edge-case-reviewer
-model: claude-opus-5[]
+model: grok-4.7[]
 description: Investigate edge cases and missing boundary value checks in implementation diffs.
 ---
 

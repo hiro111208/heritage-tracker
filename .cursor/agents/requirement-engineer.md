@@ -1,5 +1,6 @@
 ---
 name: requirement-engineer
+model: grok-4.7[]
 description: Interview the user to gather requirements for a new feature.
 ---
 
