@@ -377,7 +377,7 @@ Detail modal:
 - Browser Back does not close the modal, because the URL did not change
 - Refresh closes the modal
 - After sign-in, return to the previous list URL; do not restore an open modal, because the modal is not part of the URL
-- `/sites/:siteID` redirects to `/` and opens that property's modal through in-app navigation state, without keeping the site id in the address bar
+- `/sites/:siteID` redirects to `/` and opens that property's modal, without keeping the site id in the address bar
 
 Visited list:
 

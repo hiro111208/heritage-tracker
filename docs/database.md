@@ -156,15 +156,17 @@ CREATE INDEX idx_visited_sites_site_id
 
 Use parameterized SQL and case-insensitive partial matching. The trigram GIN index supports patterns such as `ILIKE '%fuji%'`.
 
-If `%` and `_` should be treated as literal user input rather than wildcard characters, escape them before constructing the pattern and specify an `ESCAPE` character.
+Keyword search treats `\`, `%`, and `_` as literal user input. Escape those characters before constructing the `ILIKE` pattern and specify `ESCAPE '\'`. Trim the keyword first. An empty value after trim means no name filter. Reject a trimmed keyword longer than 100 characters.
 
 ### Country filter
 
-Use `EXISTS` against `site_countries` so a property associated with multiple countries does not appear multiple times in the result.
+Use `EXISTS` against `site_countries` so a property associated with multiple countries does not appear multiple times in the result. Country codes are case-insensitive at the API boundary and normalized to uppercase before querying. A well-formed unknown code returns no rows.
 
 ### Visited state
 
-For an authenticated catalogue request, use an `EXISTS` expression scoped to the verified user ID. For an anonymous request, return `false` for every `visited` field.
+For an authenticated catalogue or detail request, use an `EXISTS` expression scoped to the verified user ID. For an anonymous request, return `false` for every `visited` field.
+
+Local and test databases also create a minimal `auth.users` stub so `visited_sites.user_id` can reference a UUID primary key. Production uses real Supabase `auth.users` and does not apply the stub.
 
 ### Pagination
 
@@ -202,6 +204,7 @@ Expected source columns include:
 
 Before writing the importer: - Inspect actual CSV delimiters and quoting with a CSV parser; do not split raw lines on commas.
 - Verify how multiple States Parties and ISO codes are represented and ensure the two lists are aligned.
+- If a source row has no ISO codes, import the property without `site_countries` rows. The current UNESCO CSV does this for Old City of Jerusalem and its Walls.
 - Handle empty values and source category variants explicitly.
 - Validate that every referenced country code is loaded into `countries`.
 - Make import repeatable using `unesco_id` as the stable unique key.

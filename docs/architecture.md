@@ -11,7 +11,7 @@ The application consists of a React frontend, a Go REST API, Supabase Auth, and 
 ``` text
 Browser
   |
-  | HTTPS / JSON + Supabase access token
+  | HTTPS / JSON + optional or required Supabase access token
   v
 React + TypeScript + Vite
   |
@@ -41,7 +41,7 @@ Supabase Auth <--- Google OAuth
   Backend language          Go
   HTTP server and routing   Standard-library `net/http`
   PostgreSQL driver/pool    `github.com/jackc/pgx/v5` and `pgxpool`
-  Frontend                  React + TypeScript + Vite
+  Frontend                  React + TypeScript + Vite + MUI
   Database                  Supabase PostgreSQL
   Authentication            Supabase Auth + Google OAuth
   API                       REST / JSON
@@ -118,7 +118,17 @@ Keep interfaces close to their consumers where that improves clarity. The curren
 7.  Handlers obtain the user UUID from context and pass it to the service.
 8.  Repository queries always constrain personal data by that UUID.
 
-JWT validation must use the configured Supabase issuer and trusted signing keys/JWKS. Validate signature, expiry, issuer, and audience as appropriate for the project's token configuration. Do not merely decode the JWT.
+JWT validation must use the configured Supabase issuer and trusted signing keys/JWKS. Validate signature, expiry, issuer, audience (`authenticated`), and a UUID `sub`. Do not merely decode the JWT.
+
+`GET /sites` and `GET /sites/{siteID}` use optional authentication:
+
+- No `Authorization` header: treat the caller as anonymous and return `visited: false`.
+- Valid Bearer token: personalize `visited` for the verified user.
+- Present but invalid Bearer token: return `401`.
+
+JWKS keys are cached in memory and refreshed on an unknown `kid` or a bounded TTL. If keys cannot be fetched and no usable cached key exists, protected requests fail closed with `401`. Public catalogue reads without a token remain available.
+
+Production verifies only Supabase JWKS. CI and local tests may mint JWTs with a dedicated test key pair when `APP_ENV` is `development` or `test`. Production must not accept those test keys, and there is no production test-login route.
 
 ## 6. Database access and authorization
 
@@ -137,6 +147,8 @@ JWT validation must use the configured Supabase issuer and trusted signing keys/
 -   Log unexpected errors with `log/slog`, while avoiding access tokens and sensitive personal data.
 -   Distinguish not-found, validation, authentication, and unexpected internal errors.
 -   Support graceful HTTP server shutdown and close the database pool.
+-   Expose public `GET /healthz`, which pings PostgreSQL and returns `200` or `503` with a generic JSON body.
+-   Apply baseline security headers: `X-Content-Type-Options: nosniff`, frame denial, and a referrer policy.
 
 ## 8. Runtime and deployment
 

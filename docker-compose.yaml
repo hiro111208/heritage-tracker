@@ -1,4 +1,52 @@
 services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-heritage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-heritage}
+      POSTGRES_DB: ${POSTGRES_DB:-heritage}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - heritage_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-heritage} -d ${POSTGRES_DB:-heritage}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      HTTP_ADDR: ${HTTP_ADDR:-:8080}
+      DATABASE_URL: ${DATABASE_URL:-postgres://heritage:heritage@db:5432/heritage?sslmode=disable}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_JWT_ISSUER: ${SUPABASE_JWT_ISSUER:-}
+      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}
+      SUPABASE_JWT_AUDIENCE: ${SUPABASE_JWT_AUDIENCE:-authenticated}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:4173,http://localhost:8080}
+      TEST_JWT_PUBLIC_KEY_PEM: ${TEST_JWT_PUBLIC_KEY_PEM:-}
+      TEST_JWT_PRIVATE_KEY_PEM: ${TEST_JWT_PRIVATE_KEY_PEM:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
   api-docs:
     image: swaggerapi/swagger-ui:v5.17.14
     ports:
@@ -7,3 +55,6 @@ services:
       SWAGGER_JSON: /spec/openapi.yaml
     volumes:
       - ./docs/openapi.yaml:/spec/openapi.yaml:ro
+
+volumes:
+  heritage_pgdata:

@@ -1,8 +1,8 @@
 # Heritage Tracker --- Testing Strategy
 
-**Version:** 1.0\
+**Version:** 1.1\
 **Status:** Accepted baseline\
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## 1. Goals
 
@@ -101,15 +101,16 @@ Minimum Playwright journeys:
 1. Anonymous user opens the catalogue.
 2. Anonymous user searches by a partial property name.
 3. Anonymous user filters by country.
-4. Anonymous user opens a property detail page.
-5. User signs in with Google in a controlled test environment.
+4. Anonymous user opens a property detail modal from the catalogue. The URL stays on the catalogue.
+5. User signs in through a CI/local test authentication mechanism that mints JWTs with a test key pair. Real Google sign-in is a manual check, not a CI requirement.
 6. Authenticated user marks a property visited.
 7. Visited state appears in the catalogue and personal list.
 8. User removes the visited status.
-9. Statistics count updates.
-10. User A cannot see User B's visited records.
+9. User A cannot see User B's visited records.
 
-OAuth should use a test project/account or a deterministic test authentication mechanism for CI. Do not automate against personal production accounts.
+`GET /me/statistics` is covered by API tests. The visited-count UI is deferred and is not an E2E requirement for this release.
+
+CI and local tests mint JWTs with a test key pair. Production verifies only Supabase JWKS and has no test login route. Do not automate against personal production accounts.
 
 ## 8. CI requirements
 
@@ -120,7 +121,7 @@ Every pull request should run:
 - Go unit tests.
 - PostgreSQL integration tests.
 - Frontend lint and unit tests. - Frontend build.
-- E2E tests where the CI environment supports the required services.
+- Playwright E2E tests on every pull request, against Compose services and fixture data.
 
 Use a PostgreSQL service container for integration tests. Keep secrets out of repository and logs.
 

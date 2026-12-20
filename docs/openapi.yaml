@@ -39,7 +39,7 @@ info:
     - Validate numeric path parameters before calling services.
     - Reject invalid `page`, `limit`, and country formats.
     - Use parameterized SQL; never concatenate raw user input into SQL.
-    - Escape `%` and `_` if search semantics require literal substring matching.
+    - Escape `\`, `%`, and `_` so keyword search matches those characters literally.
     - Return deterministic ordering for every paginated endpoint.
     - Derive `user_id` only from the verified request principal.
     - Consider generating/validating handlers and client types from this OpenAPI
@@ -50,6 +50,8 @@ info:
 servers:
   - url: /api/v1
     description: API base path. Use HTTPS in deployed environments.
+  - url: /
+    description: Origin root. Used by the public health check.
 
 tags:
   - name: Sites
@@ -60,8 +62,41 @@ tags:
     description: Authenticated user's visited properties
   - name: Statistics
     description: Authenticated user's personal statistics
+  - name: Health
+    description: Public process health
 
 paths:
+  /healthz:
+    get:
+      tags:
+        - Health
+      operationId: getHealth
+      summary: Check API and database health
+      description: |
+        Public health check. Pings PostgreSQL. Returns `200` when the database
+        is reachable and `503` when the ping fails. The response body contains
+        only a generic status and never includes driver or connection details.
+      servers:
+        - url: /
+      security: []
+      responses:
+        "200":
+          description: API and database are healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                status: ok
+        "503":
+          description: Database ping failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+              example:
+                status: unavailable
+
   /sites:
     get:
       tags:
@@ -118,11 +153,17 @@ paths:
       operationId: getSite
       summary: Get property details
       description: |
-        Returns one property's details. Authentication is not required.
+        Returns one property's details with optional personalized visited state.
+
+        Authentication is not required. `visited` is `false` for anonymous
+        requests. If a Bearer token is supplied but invalid, return `401`
+        rather than silently treating the caller as anonymous.
 
         Nullable descriptive fields and `inscriptionYear` are returned as `null`
         when unavailable.
-      security: []
+      security:
+        - {}
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/SiteID"
       responses:
@@ -144,8 +185,11 @@ paths:
                   shortDescription: A sacred mountain...
                   description: Located on Honshu Island...
                   justification: "Criterion (iii): ..."
+                  visited: false
         "400":
           $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -233,7 +277,7 @@ paths:
       operationId: markSiteVisited
       summary: Mark a property as visited
       description: |
-        Marks a property as visited. Request body is empty.
+        Marks a property as visited. Any request body is ignored.
 
         This operation is idempotent. `204 No Content` is returned when the
         record is inserted or already marked visited. The database
@@ -260,7 +304,7 @@ paths:
       operationId: unmarkSiteVisited
       summary: Remove visited status
       description: |
-        Removes the current user's visited status. Request body is empty.
+        Removes the current user's visited status. Any request body is ignored.
 
         `204 No Content` is returned when the record is deleted or was already
         absent. The delete query must include both the verified `user_id` and
@@ -331,16 +375,23 @@ components:
       in: query
       required: false
       description: |
-        Case-insensitive partial name match. An empty or omitted value means no
-        filter.
+        Case-insensitive partial name match. The value is trimmed before use.
+        An omitted, empty, or whitespace-only value means no filter. After
+        trim, a value longer than 100 characters is rejected with `400`.
+        `\`, `%`, and `_` are matched literally rather than as SQL wildcards.
       schema:
         type: string
+        maxLength: 100
       example: fuji
     Country:
       name: country
       in: query
       required: false
-      description: Two-character ISO alpha-2 code.
+      description: |
+        Two-letter ISO alpha-2 code. Matching is case-insensitive; `jp` and
+        `JP` are both accepted and normalized to uppercase. An omitted or empty
+        value means no country filter. A well-formed unknown code such as `ZZ`
+        returns `200` with an empty list.
       schema:
         type: string
         minLength: 2
@@ -488,6 +539,7 @@ components:
         - shortDescription
         - description
         - justification
+        - visited
       properties:
         id:
           $ref: "#/components/schemas/PositiveIntegerId"
@@ -525,6 +577,11 @@ components:
             - string
             - "null"
           description: Justification for inscription. `null` when unavailable.
+        visited:
+          type: boolean
+          description: |
+            Whether the authenticated user has marked the property visited.
+            `false` for anonymous requests.
 
     VisitedSite:
       type: object
@@ -712,3 +769,18 @@ components:
         error:
           code: VALIDATION_ERROR
           message: The page parameter must be greater than or equal to 1.
+
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+          description: Generic health status. Never includes driver or connection details.
+          examples:
+            - ok

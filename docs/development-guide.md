@@ -12,7 +12,7 @@
 -   Node.js LTS and npm
 -   Docker Desktop
 -   Supabase project for Auth and hosted PostgreSQL, or a local PostgreSQL instance for development/tests
--   Supabase CLI for database migrations, if selected for the migration workflow
+-   `golang-migrate` CLI for applying SQL migrations
 
 Use versions pinned by project configuration rather than relying on
 globally installed latest versions.
@@ -25,7 +25,7 @@ heritage-tracker/
   frontend/
   docs/
   AGENTS.md
-  docker-compose.yml
+  docker-compose.yaml
 ```
 
 The backend layout is expected to grow into:
@@ -61,6 +61,8 @@ DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
 SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_JWT_ISSUER=https://YOUR_PROJECT.supabase.co/auth/v1
 SUPABASE_JWKS_URL=https://YOUR_PROJECT.supabase.co/auth/v1/.well-known/jwks.json
+SUPABASE_JWT_AUDIENCE=authenticated
+CORS_ALLOWED_ORIGINS=http://localhost:5173
 ```
 
 Exact JWT audience and database connection settings must be confirmed against the Supabase project configuration. Do not put service-role credentials in frontend variables.
@@ -102,7 +104,7 @@ Ensure the scripts exist in `package.json`; update this guide if their names dif
 
 ## 6. Database migrations
 
-Store schema changes as ordered, versioned migration files under the chosen migration tool's convention. The agreed initial schema is documented in `database.md`.
+Store schema changes as ordered, versioned SQL files under `backend/migrations/` and apply them with `golang-migrate`. The agreed initial schema is documented in `database.md`. Local and test databases also apply a separate migration that creates a minimal `auth.users` stub. Production uses real Supabase `auth.users` and does not apply the stub.
 
 Rules:
 - Apply migrations to a disposable local/test database first.
@@ -110,16 +112,28 @@ Rules:
 - Review destructive operations carefully.
 - Keep migration state and schema changes in version control.
 
-If using Supabase CLI, initialize/configure it for the repository and use its migration workflow. Exact commands should be added after the CLI workflow is selected and tested.
+Example:
+
+``` bash
+migrate -path backend/migrations/local -database "$DATABASE_URL&x-migrations-table=local_schema_migrations" up
+migrate -path backend/migrations -database "$DATABASE_URL" up
+```
+
+Apply the local `auth.users` stub only to local and test databases. Production applies only `backend/migrations`. Do not apply the stub to hosted Supabase.
 
 ## 7. CSV import
 
-The UNESCO source CSV is imported by a separate repeatable script/tool, not by the API server at startup.
+The UNESCO source CSV is imported by `backend/cmd/import-catalogue`, not by the API server at startup.
+
+```bash
+go run ./cmd/import-catalogue -csv /path/to/whc001.csv -database-url "$DATABASE_URL"
+```
 
 Before importing:
 - Inspect the real CSV header and data.
 - Parse using a standards-compliant CSV parser.
 - Verify multi-country field delimiters and alignment between States Parties and ISO codes.
+- Import properties that have no ISO codes without country links.
 - Normalize empty values and booleans.
 - Validate categories and year values.
 - Make imports repeatable using the unique UNESCO identifier.
@@ -127,7 +141,7 @@ Before importing:
 
 ## 8. Docker Compose
 
-The intended local workflow uses Docker Compose to run the Go API, frontend if useful, and a local PostgreSQL test/development database. Supabase Auth can remain a hosted dependency initially, or be run through the Supabase local development stack if that is later configured.
+The intended local workflow uses Docker Compose to run PostgreSQL, the Go API, the frontend, and Swagger UI. Hosted Supabase Auth may still be used for real Google sign-in. Automated tests use local PostgreSQL and test JWTs.
 
 Do not assume the production Supabase database is available from the local Compose network. Configure connection URLs separately for local and hosted environments.
 

@@ -1,8 +1,8 @@
 # Heritage Tracker --- Product Requirements Document
 
-**Version:** 0.5\
+**Version:** 0.6\
 **Status:** Draft for review\
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-20
 
 ## 1. Product overview
 
@@ -80,7 +80,18 @@ GET /api/v1/sites?keyword=fuji&country=JP&page=1&limit=20
 
 ### FR-005: Detail display
 
-Display one property's details. Authentication is not required.
+Display one property's details in a modal overlay. Authentication is not required.
+
+The modal opens from:
+
+- A catalogue card
+- A visited-list item, when the user is signed in
+
+Opening the modal does not change the current path or query string. The catalogue or visited list remains visible behind the modal, including the current filters and page.
+
+The modal can be closed with a close control, the Escape key, or a click on the backdrop. Browser Back does not close the modal, because the URL did not change. Refreshing the page closes the modal.
+
+A request to `/sites/:siteID` redirects to the catalogue and opens that property's modal. The site id is not kept in the address bar after the redirect.
 
 Display:
 
@@ -91,6 +102,8 @@ Display:
 - Short description, when available
 - Description, when available
 - Justification for inscription, when available
+
+The modal also shows loading, not-found, and retryable error states. Signed-in users can mark or unmark the property as visited from the modal.
 
 ## 6. Visited sites management
 
@@ -139,7 +152,7 @@ Display:
 | AC-004 | Properties can be searched by partial name match |
 | AC-005 | A country can be selected from a dropdown |
 | AC-006 | Keyword search and country filter can be combined |
-| AC-007 | Property details can be viewed |
+| AC-007 | Property details can be viewed in a modal from the catalogue and visited list, without leaving the current page |
 | AC-008 | Visited status can be added and removed |
 | AC-009 | A user cannot operate on another user's visited records |
 | AC-010 | Unit, integration, and E2E tests succeed |
@@ -159,3 +172,6 @@ Display:
 | Language | English only |
 | Visited records | Boolean-equivalent state |
 | Images | None |
+| Detail display | Modal overlay on the catalogue or visited list |
+| Detail URL | Opening a modal does not change the URL |
+| Legacy detail links | `/sites/:siteID` redirects to the catalogue and opens that property's modal |
