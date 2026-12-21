@@ -2,7 +2,7 @@
 
 **Version:** 1.0\
 **Status:** Accepted baseline\
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-21
 
 ## 1. Overview
 
@@ -166,7 +166,7 @@ Use `EXISTS` against `site_countries` so a property associated with multiple cou
 
 For an authenticated catalogue or detail request, use an `EXISTS` expression scoped to the verified user ID. For an anonymous request, return `false` for every `visited` field.
 
-Local and test databases also create a minimal `auth.users` stub so `visited_sites.user_id` can reference a UUID primary key. Production uses real Supabase `auth.users` and does not apply the stub.
+Automated tests create a minimal `auth.users` stub so `visited_sites.user_id` can reference a UUID primary key. Local and hosted Supabase use real `auth.users` and do not apply the stub.
 
 ### Pagination
 

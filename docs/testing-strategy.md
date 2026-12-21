@@ -110,7 +110,7 @@ Minimum Playwright journeys:
 
 `GET /me/statistics` is covered by API tests. The visited-count UI is deferred and is not an E2E requirement for this release.
 
-CI and local tests mint JWTs with a test key pair. Production verifies only Supabase JWKS and has no test login route. Do not automate against personal production accounts.
+CI and local tests mint JWTs with a test key pair. Production and local development verify Supabase JWKS and have no test login route. Do not automate against personal production accounts. Local Google sign-in against the Supabase CLI stack is a manual check.
 
 ## 8. CI requirements
 

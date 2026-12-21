@@ -93,7 +93,10 @@ func (a *Authenticator) authenticate(r *http.Request, required bool) (string, er
 	}
 
 	claims := jwt.MapClaims{}
-	parsed, err := jwt.ParseWithClaims(strings.TrimSpace(token), claims, a.keyFunc(r.Context()), jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}))
+	parsed, err := jwt.ParseWithClaims(strings.TrimSpace(token), claims, a.keyFunc(r.Context()), jwt.WithValidMethods([]string{
+		jwt.SigningMethodRS256.Alg(),
+		jwt.SigningMethodES256.Alg(),
+	}))
 	if err != nil || parsed == nil || !parsed.Valid {
 		return "", fmt.Errorf("invalid token")
 	}
@@ -111,14 +114,24 @@ func (a *Authenticator) authenticate(r *http.Request, required bool) (string, er
 
 func (a *Authenticator) keyFunc(ctx context.Context) jwt.Keyfunc {
 	return func(token *jwt.Token) (any, error) {
+		if strings.TrimSpace(a.cfg.JWKSURL) != "" {
+			jwks, err := a.jwksKeyfunc(ctx, token)
+			if err == nil {
+				key, keyErr := jwks(token)
+				if keyErr == nil {
+					return key, nil
+				}
+				if a.cfg.TestKey == nil {
+					return nil, keyErr
+				}
+			} else if a.cfg.TestKey == nil {
+				return nil, err
+			}
+		}
 		if a.cfg.TestKey != nil {
 			return a.cfg.TestKey, nil
 		}
-		jwks, err := a.jwksKeyfunc(ctx, token)
-		if err != nil {
-			return nil, err
-		}
-		return jwks(token)
+		return nil, errors.New("jwks url is not configured")
 	}
 }
 

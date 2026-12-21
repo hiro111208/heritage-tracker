@@ -11,7 +11,9 @@
 -   Go (use the version pinned by `go.mod` / CI)
 -   Node.js LTS and npm
 -   Docker Desktop
--   Supabase project for Auth and hosted PostgreSQL, or a local PostgreSQL instance for development/tests
+-   Supabase CLI for local Auth and PostgreSQL
+-   A Google OAuth web client for local Google sign-in
+-   Disposable PostgreSQL for automated tests
 -   `golang-migrate` CLI for applying SQL migrations
 
 Use versions pinned by project configuration rather than relying on
@@ -24,6 +26,7 @@ heritage-tracker/
   backend/
   frontend/
   docs/
+  supabase/
   AGENTS.md
   docker-compose.yaml
 ```
@@ -57,22 +60,22 @@ Backend configuration will include values such as:
 ``` dotenv
 APP_ENV=development
 HTTP_ADDR=:8080
-DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
-SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-SUPABASE_JWT_ISSUER=https://YOUR_PROJECT.supabase.co/auth/v1
-SUPABASE_JWKS_URL=https://YOUR_PROJECT.supabase.co/auth/v1/.well-known/jwks.json
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_JWT_ISSUER=http://127.0.0.1:54321/auth/v1
+SUPABASE_JWKS_URL=http://127.0.0.1:54321/auth/v1/.well-known/jwks.json
 SUPABASE_JWT_AUDIENCE=authenticated
 CORS_ALLOWED_ORIGINS=http://localhost:5173
 ```
 
-Exact JWT audience and database connection settings must be confirmed against the Supabase project configuration. Do not put service-role credentials in frontend variables.
+When the API runs in Docker Compose, use `host.docker.internal` for the database and JWKS URLs. Keep the JWT issuer as `http://127.0.0.1:54321/auth/v1`, because that is the issuer written into local access tokens. Production uses the hosted Supabase project URLs. Do not put service-role credentials in frontend variables.
 
 Frontend public configuration may include:
 
 ``` dotenv
 VITE_API_BASE_URL=http://localhost:8080
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_PUBLIC_ANON_KEY
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=LOCAL_ANON_OR_PUBLISHABLE_KEY
 ```
 
 Only public client-side Supabase configuration belongs in `VITE_*` variables. Never expose database passwords, signing secrets, or service-role keys through Vite variables.
@@ -104,7 +107,7 @@ Ensure the scripts exist in `package.json`; update this guide if their names dif
 
 ## 6. Database migrations
 
-Store schema changes as ordered, versioned SQL files under `backend/migrations/` and apply them with `golang-migrate`. The agreed initial schema is documented in `database.md`. Local and test databases also apply a separate migration that creates a minimal `auth.users` stub. Production uses real Supabase `auth.users` and does not apply the stub.
+Store schema changes as ordered, versioned SQL files under `backend/migrations/` and apply them with `golang-migrate`. The agreed initial schema is documented in `database.md`. Automated tests also apply a separate migration that creates a minimal `auth.users` stub. Local and hosted Supabase use real `auth.users` and do not apply the stub.
 
 Rules:
 - Apply migrations to a disposable local/test database first.
@@ -114,12 +117,20 @@ Rules:
 
 Example:
 
+Local Supabase:
+
+``` bash
+./scripts/migrate-local-supabase.sh
+```
+
+Test databases:
+
 ``` bash
 migrate -path backend/migrations/local -database "$DATABASE_URL&x-migrations-table=local_schema_migrations" up
 migrate -path backend/migrations -database "$DATABASE_URL" up
 ```
 
-Apply the local `auth.users` stub only to local and test databases. Production applies only `backend/migrations`. Do not apply the stub to hosted Supabase.
+Apply the `auth.users` stub only to test databases. Local and hosted Supabase apply only `backend/migrations`. Do not apply the stub to Supabase.
 
 ## 7. CSV import
 
@@ -139,9 +150,19 @@ Before importing:
 - Make imports repeatable using the unique UNESCO identifier.
 - Run against a disposable database first and compare inserted counts/errors.
 
-## 8. Docker Compose
+## 8. Local runtime
 
-The intended local workflow uses Docker Compose to run PostgreSQL, the Go API, the frontend, and Swagger UI. Hosted Supabase Auth may still be used for real Google sign-in. Automated tests use local PostgreSQL and test JWTs.
+Start local Supabase first, then use Docker Compose for the Go API, frontend, and Swagger UI:
+
+``` bash
+supabase start
+./scripts/migrate-local-supabase.sh
+docker compose up --build -d api frontend api-docs
+```
+
+Configure Google sign-in in `supabase/config.jsonc` with a Google OAuth web client. The local callback URL is `http://127.0.0.1:54321/auth/v1/callback`.
+
+Automated tests use disposable PostgreSQL on port `5432` and test JWTs. Start that database with `docker compose up -d db`.
 
 Do not assume the production Supabase database is available from the local Compose network. Configure connection URLs separately for local and hosted environments.
 

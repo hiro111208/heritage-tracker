@@ -2,7 +2,7 @@
 
 **Version:** 1.0\
 **Status:** Accepted baseline\
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-21
 
 ## 1. System overview
 
@@ -45,7 +45,7 @@ Supabase Auth <--- Google OAuth
   Database                  Supabase PostgreSQL
   Authentication            Supabase Auth + Google OAuth
   API                       REST / JSON
-  Local runtime             Docker + Docker Compose
+  Local runtime             Supabase CLI + Docker Compose
   CI                        GitHub Actions
   Unit tests                Go `testing`, Vitest
   Integration tests         Go `testing` + PostgreSQL test database
@@ -118,7 +118,7 @@ Keep interfaces close to their consumers where that improves clarity. The curren
 7.  Handlers obtain the user UUID from context and pass it to the service.
 8.  Repository queries always constrain personal data by that UUID.
 
-JWT validation must use the configured Supabase issuer and trusted signing keys/JWKS. Validate signature, expiry, issuer, audience (`authenticated`), and a UUID `sub`. Do not merely decode the JWT.
+JWT validation must use the configured Supabase issuer and trusted signing keys/JWKS. Accept asymmetric `ES256` and `RS256` signatures. Validate signature, expiry, issuer, audience (`authenticated`), and a UUID `sub`. Do not merely decode the JWT.
 
 `GET /sites` and `GET /sites/{siteID}` use optional authentication:
 
@@ -128,7 +128,7 @@ JWT validation must use the configured Supabase issuer and trusted signing keys/
 
 JWKS keys are cached in memory and refreshed on an unknown `kid` or a bounded TTL. If keys cannot be fetched and no usable cached key exists, protected requests fail closed with `401`. Public catalogue reads without a token remain available.
 
-Production verifies only Supabase JWKS. CI and local tests may mint JWTs with a dedicated test key pair when `APP_ENV` is `development` or `test`. Production must not accept those test keys, and there is no production test-login route.
+Production and local development verify Supabase JWKS. CI and automated tests may mint JWTs with a dedicated test key pair when `APP_ENV` is `development` or `test`. Production must not accept those test keys, and there is no production test-login route.
 
 ## 6. Database access and authorization
 
@@ -152,7 +152,7 @@ Production verifies only Supabase JWKS. CI and local tests may mint JWTs with a 
 
 ## 8. Runtime and deployment
 
-Local development uses Docker Compose for services that need to run locally. The production candidate architecture is:
+Local development uses the Supabase CLI for Auth and PostgreSQL, and Docker Compose for the Go API, frontend, and Swagger UI. Automated tests keep a disposable PostgreSQL instance and test JWTs. The production candidate architecture is:
 
 - Static frontend hosting (candidate: Cloudflare Pages).
 - Go API hosting (candidate: Render).

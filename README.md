@@ -10,15 +10,16 @@ Unauthenticated users can list, search, filter, and open property details. Signe
 - Backend: Go `net/http` REST API
 - Database: PostgreSQL
 - Auth: Supabase Auth with Google sign-in
-- Local runtime: Docker Compose
+- Local runtime: Supabase CLI for Auth and Postgres, Docker Compose for the API, frontend, and Swagger UI
 
 ## Prerequisites
 
 - Docker Desktop
 - Go (version in `backend/go.mod`)
 - Node.js 22 and npm
+- [Supabase CLI](https://supabase.com/docs/guides/local-development)
 - `golang-migrate` CLI
-- A Supabase project for Google sign-in
+- A Google OAuth web client for local Google sign-in
 
 Install the migrate CLI:
 
@@ -28,49 +29,63 @@ go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20
 
 ## Quick start
 
-1. Copy the environment file and fill in your Supabase values:
+1. Copy the environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-2. Start PostgreSQL, the API, the frontend, and Swagger UI:
+2. Create a Google OAuth web client and add these values:
+
+- Authorized JavaScript origins: `http://localhost:5173` and `http://127.0.0.1:5173`
+- Authorized redirect URI: `http://127.0.0.1:54321/auth/v1/callback`
+
+Put the client ID and secret in `.env` as `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`.
+
+3. Start local Supabase Auth and PostgreSQL:
 
 ```bash
-docker compose up --build -d
+supabase start
 ```
 
-3. Apply local migrations from the host. Use `localhost` in the database URL:
+Copy the anon or publishable key from `supabase status` into `VITE_SUPABASE_ANON_KEY` in `.env`.
+
+4. Apply the application schema to local Supabase. Do not apply `backend/migrations/local` here:
 
 ```bash
-export DATABASE_URL='postgres://heritage:heritage@localhost:5432/heritage?sslmode=disable'
-migrate -path backend/migrations/local -database "$DATABASE_URL&x-migrations-table=local_schema_migrations" up
-migrate -path backend/migrations -database "$DATABASE_URL" up
+./scripts/migrate-local-supabase.sh
 ```
 
-Do not apply `backend/migrations/local` to hosted Supabase.
-
-4. Import the UNESCO catalogue. The full CSV is not committed:
+5. Import the UNESCO catalogue. The full CSV is not committed:
 
 ```bash
+export DATABASE_URL='postgres://postgres:postgres@127.0.0.1:54322/postgres?sslmode=disable'
 cd backend
 go run ./cmd/import-catalogue -csv ../whc001.csv -database-url "$DATABASE_URL"
 ```
 
-5. Open the app:
+6. Start the API, frontend, and Swagger UI:
+
+```bash
+docker compose up --build -d api frontend api-docs
+```
+
+7. Open the app:
 
 - Frontend: http://localhost:5173
 - API health: http://localhost:8080/healthz
 - Swagger UI: http://localhost:8081
+- Supabase Studio: http://localhost:54323
 
-Catalogue browsing works without signing in. Google sign-in needs real `SUPABASE_*` and `VITE_SUPABASE_*` values in `.env`.
+Catalogue browsing works without signing in. Google sign-in uses the local Supabase Auth stack.
 
 ## Local development without Compose app containers
 
-Start only the database, then run the API and frontend on the host:
+Start local Supabase, then run the API and frontend on the host:
 
 ```bash
-docker compose up -d db
+supabase start
+./scripts/migrate-local-supabase.sh
 ```
 
 The Go API reads process environment variables. Export them before starting it:
@@ -92,9 +107,17 @@ npm ci
 npm run dev
 ```
 
+Set `VITE_SUPABASE_ANON_KEY` from `supabase status`.
+
 ## Tests
 
-Run the full local check from the repository root. Backend tests need PostgreSQL on `localhost:5432`.
+Backend tests and Playwright still use disposable PostgreSQL on `localhost:5432` and test JWTs. They do not use local or hosted Supabase.
+
+```bash
+docker compose up -d db
+```
+
+Run the full local check from the repository root:
 
 ```bash
 ./scripts/verify.sh
@@ -108,7 +131,11 @@ Playwright E2E needs fixture data, the API, and the frontend. See `.github/workf
 ./scripts/verify.sh --e2e
 ```
 
-Backend tests truncate catalogue tables. If the local `heritage` database holds imported data, point `TEST_DATABASE_URL` at a disposable database.
+Backend tests truncate catalogue tables. Keep `TEST_DATABASE_URL` pointed at the disposable `heritage` database on port `5432`.
+
+## Production
+
+Production still uses hosted Supabase Auth and PostgreSQL. Point the same environment variables at the hosted project, and apply only `backend/migrations`.
 
 ## Docs
 

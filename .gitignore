@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 !**/.env.example
+supabase/signing_key.json
+supabase/signing_keys.json
 
 # UNESCO source data (full CSV is not committed)
 whc001.csv

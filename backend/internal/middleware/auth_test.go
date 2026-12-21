@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -149,6 +151,74 @@ func TestJWKSVerificationAcceptsValidToken(t *testing.T) {
 	}
 }
 
+func TestJWKSVerificationAcceptsES256TokenWhenTestKeyIsConfigured(t *testing.T) {
+	rsaKey := mustKey(t)
+	ecKey := mustECKey(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(ecJWKSFor(ecKey, "test-ec-key"))
+	}))
+	t.Cleanup(server.Close)
+
+	auth, err := NewAuthenticator(AuthenticatorConfig{
+		Issuer:   "https://example.supabase.co/auth/v1",
+		Audience: "authenticated",
+		JWKSURL:  server.URL,
+		TestKey:  &rsaKey.PublicKey,
+	})
+	if err != nil {
+		t.Fatalf("NewAuthenticator: %v", err)
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodES256, validClaims(time.Now().Add(time.Hour)))
+	token.Header["kid"] = "test-ec-key"
+	signed, err := token.SignedString(ecKey)
+	if err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+
+	handler := auth.Required(okHandler())
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/me/statistics", nil)
+	req.Header.Set("Authorization", "Bearer "+signed)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestJWKSVerificationAcceptsES256Token(t *testing.T) {
+	key := mustECKey(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(ecJWKSFor(key, "test-ec-key"))
+	}))
+	t.Cleanup(server.Close)
+
+	auth, err := NewAuthenticator(AuthenticatorConfig{
+		Issuer:   "https://example.supabase.co/auth/v1",
+		Audience: "authenticated",
+		JWKSURL:  server.URL,
+	})
+	if err != nil {
+		t.Fatalf("NewAuthenticator: %v", err)
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodES256, validClaims(time.Now().Add(time.Hour)))
+	token.Header["kid"] = "test-ec-key"
+	signed, err := token.SignedString(key)
+	if err != nil {
+		t.Fatalf("sign: %v", err)
+	}
+
+	handler := auth.Required(okHandler())
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/me/statistics", nil)
+	req.Header.Set("Authorization", "Bearer "+signed)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 func okHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
@@ -226,4 +296,33 @@ func jwksFor(key *rsa.PrivateKey, kid string) map[string]any {
 			"e":   e,
 		}},
 	}
+}
+
+func mustECKey(t *testing.T) *ecdsa.PrivateKey {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatalf("generate ec key: %v", err)
+	}
+	return key
+}
+
+func ecJWKSFor(key *ecdsa.PrivateKey, kid string) map[string]any {
+	return map[string]any{
+		"keys": []map[string]string{{
+			"kty": "EC",
+			"kid": kid,
+			"use": "sig",
+			"alg": "ES256",
+			"crv": "P-256",
+			"x":   base64.RawURLEncoding.EncodeToString(paddedCoordinate(key.X)),
+			"y":   base64.RawURLEncoding.EncodeToString(paddedCoordinate(key.Y)),
+		}},
+	}
+}
+
+func paddedCoordinate(value *big.Int) []byte {
+	buf := make([]byte, 32)
+	value.FillBytes(buf)
+	return buf
 }

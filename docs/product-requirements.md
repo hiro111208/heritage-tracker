@@ -124,7 +124,7 @@ The modal also shows loading, not-found, and retryable error states. Signed-in u
 | NFR-005 | Use context for database access |
 | NFR-006 | Support pagination |
 | NFR-007 | Provide unit, integration, and E2E tests |
-| NFR-008 | Support Docker / Docker Compose |
+| NFR-008 | Support local Supabase Auth/Postgres and Docker Compose for the API and frontend |
 | NFR-009 | Run GitHub Actions CI/CD |
 | NFR-010 | Deploy using free-tier services |
 
@@ -156,7 +156,7 @@ The modal also shows loading, not-found, and retryable error states. Signed-in u
 | AC-008 | Visited status can be added and removed |
 | AC-009 | A user cannot operate on another user's visited records |
 | AC-010 | Unit, integration, and E2E tests succeed |
-| AC-011 | The application can be started with Docker Compose |
+| AC-011 | The application can be started with local Supabase and Docker Compose |
 | AC-012 | GitHub Actions CI succeeds |
 | AC-013 | The application is usable in a public environment |
 
