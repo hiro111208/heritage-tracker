@@ -7,45 +7,36 @@ paths:
 
 ## General Rules
 
-- Use the Go standard library (net/http, etc.). Do not add a web framework or a third-party router.
+- Use the Go standard library (`net/http`). Do not add a web framework or a third-party router.
+- Keep module code under `backend/`. Run Go commands from `backend/` so `go.mod` is found.
 
 ## Architecture
 
 ``` text
 backend/
-├── cmd/
-│   └── api/
-│       └── main.go
-├── internal/
-│   ├── domain/
-│   │   ├── site.go
-│   │   ├── country.go
-│   │   └── visited_site.go
-│   ├── repository/
-│   │   ├── site_repository.go
-│   │   ├── country_repository.go
-│   │   └── visited_repository.go
-│   ├── postgres/
-│   │   ├── site_repository.go
-│   │   ├── country_repository.go
-│   │   └── visited_repository.go
-│   ├── service/
-│   │   ├── site_service.go
-│   │   └── visited_service.go
-│   ├── handler/
-│   │   ├── site_handler.go
-│   │   ├── country_handler.go
-│   │   └── visited_handler.go
-│   ├── middleware/
-│   │   └── auth.go
-│   └── router/
-│       └── router.go
+├── cmd/api/
+├── cmd/import-catalogue/
+├── cmd/mint-test-jwt/
+├── internal/config/
+├── internal/domain/
+├── internal/repository/
+├── internal/postgres/
+├── internal/service/
+├── internal/handler/
+├── internal/middleware/
+├── internal/router/
+├── internal/importer/
 ├── migrations/
-│   └── 001_initial_schema.sql
 ├── tests/
 ├── Dockerfile
-├── go.mod
-└── env.example
+└── go.mod
 ```
 
+Follow `docs/architecture.md` for layering, JWT verification, and authorization.
+
 ## Tests
+
+- Unit-test services with fake repositories.
+- Run repository and HTTP tests against local PostgreSQL.
+- Never use hosted Supabase or production tokens in tests.
+- Mint CI/local JWTs with `cmd/mint-test-jwt`. Production must not accept those test keys.

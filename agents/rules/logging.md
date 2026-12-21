@@ -3,26 +3,20 @@ paths:
   - .
 ---
 
-# Structuring, Summarization, and Prohibition of Sensitive Values
+# Logging
 
-## Rules
+## Backend
 
-1. Logs must go through the common functions in `src/lib/logging/` (writing directly bypasses `requestId` assignment and masking processes).
-2. Wrap only external I/O, side effects, and operations that can fail (e.g., DB access, external API calls, sending notifications). Do not wrap pure functions (doing so only adds noise).
-3. Always re-throw errors after logging them; do not swallow errors and return a success response.
-4. Log only summaries of arguments (e.g., IDs); do not pass entire objects.
-5. Log `info` only for successful external API calls, operations exceeding one second, and critical events. Remain silent on other successes (to avoid increasing log noise).
+- Log with Go `log/slog` and the JSON handler configured in `backend/cmd/api/main.go`.
+- Log unexpected errors. Do not log successful routine requests at info unless they are operationally important.
+- Include a stable event name such as `handler.internal` or `auth.jwks`.
+- Log identifiers and summaries. Do not log whole request bodies or tokens.
 
-## Standard Keys
+## Frontend
 
-| Key         | Content                               |
-| ----------- | ------------------------------------- |
-| `name`      | `domain.function` format              |
-| `userId`    | ID of the relevant entity             |
-| `requestId` | ID per request                        |
-| `err`       | Formatted as `{name, message, stack}` |
-| `ms`        | Duration                              |
+- Do not log access tokens, refresh tokens, or Authorization headers.
+- Surface user-facing errors through existing UI state. Do not dump API payloads to the console in production paths.
 
-## Do Not Log Sensitive Values
+## Secrets
 
-Never write authentication tokens, password reset links, API keys, credit card/bank account details, or raw personal information to any logs.
+Never write authentication tokens, password reset links, API keys, database URLs with credentials, or raw personal data to logs.

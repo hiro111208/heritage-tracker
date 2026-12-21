@@ -32,6 +32,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
       - name: Check gofmt
         run: test -z "$(gofmt -l .)"
       - name: Vet
@@ -77,6 +78,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -110,27 +112,50 @@ jobs:
         run: |
           export TEST_JWT_PUBLIC_KEY_PEM="$(cat ../.tools/e2e/test-public.pem)"
           go run ./cmd/api &
+          ready=0
           for i in $(seq 1 30); do
-            curl -fsS http://localhost:8080/healthz && break
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null; then
+              ready=1
+              break
+            fi
             sleep 1
           done
+          if [ "$ready" -ne 1 ]; then
+            echo "API did not become ready"
+            exit 1
+          fi
+      - name: Mint test JWTs
+        working-directory: backend
+        run: |
+          TOKEN_A="$(go run ./cmd/mint-test-jwt -private-key ../.tools/e2e/test-private.pem -sub 11111111-1111-1111-1111-111111111111)"
+          TOKEN_B="$(go run ./cmd/mint-test-jwt -private-key ../.tools/e2e/test-private.pem -sub 22222222-2222-2222-2222-222222222222)"
+          echo "VITE_TEST_AUTH_TOKEN_A=${TOKEN_A}" >> "$GITHUB_ENV"
+          echo "VITE_TEST_AUTH_TOKEN_B=${TOKEN_B}" >> "$GITHUB_ENV"
       - name: Start frontend
         working-directory: frontend
+        env:
+          VITE_API_BASE_URL: http://127.0.0.1:8080
+          VITE_ENABLE_TEST_AUTH: true
         run: |
           npm ci
-          TOKEN_A=$(go run ../backend/cmd/mint-test-jwt -private-key ../.tools/e2e/test-private.pem -sub 11111111-1111-1111-1111-111111111111)
-          TOKEN_B=$(go run ../backend/cmd/mint-test-jwt -private-key ../.tools/e2e/test-private.pem -sub 22222222-2222-2222-2222-222222222222)
-          VITE_API_BASE_URL=http://localhost:8080 \
-          VITE_ENABLE_TEST_AUTH=true \
-          VITE_TEST_AUTH_TOKEN_A="$TOKEN_A" \
-          VITE_TEST_AUTH_TOKEN_B="$TOKEN_B" \
           npm run dev -- --host 127.0.0.1 --port 5173 &
+          ready=0
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:5173 && break
+            if curl -fsS http://127.0.0.1:5173 >/dev/null; then
+              ready=1
+              break
+            fi
             sleep 1
           done
+          if [ "$ready" -ne 1 ]; then
+            echo "frontend did not become ready"
+            exit 1
+          fi
       - name: Playwright
         working-directory: frontend
+        env:
+          E2E_BASE_URL: http://127.0.0.1:5173
+          E2E_API_URL: http://127.0.0.1:8080
         run: |
           npx playwright install --with-deps chromium
           npx playwright test

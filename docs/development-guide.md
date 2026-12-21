@@ -2,7 +2,7 @@
 
 **Version:** 1.0\
 **Status:** Initial guide; update commands as implementation lands\
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-21
 
 ## 1. Prerequisites
 
@@ -147,7 +147,16 @@ Do not assume the production Supabase database is available from the local Compo
 
 ## 9. Tests and quality checks
 
-Backend:
+From the repository root:
+
+``` bash
+./scripts/verify.sh
+./scripts/verify.sh --e2e
+```
+
+`./scripts/verify.sh` runs backend format, vet, and tests, plus frontend lint, unit tests, and build. `--e2e` also runs Playwright and needs fixture data plus a running API and frontend.
+
+Backend, from `backend/`:
 
 ``` bash
 gofmt -w .
@@ -155,7 +164,7 @@ go vet ./...
 go test ./...
 ```
 
-Frontend:
+Frontend, from `frontend/`:
 
 ``` bash
 npm run lint

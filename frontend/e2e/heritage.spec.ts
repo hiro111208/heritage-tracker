@@ -45,7 +45,8 @@ test('anonymous user can browse, search, filter, paginate, and open details', as
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  const sitesResponse = await page.request.get('http://localhost:8080/api/v1/sites?keyword=Fujisan&limit=1')
+  const apiBaseUrl = process.env.E2E_API_URL ?? 'http://localhost:8080'
+  const sitesResponse = await page.request.get(`${apiBaseUrl}/api/v1/sites?keyword=Fujisan&limit=1`)
   const sitesPayload = (await sitesResponse.json()) as { data: Array<{ id: number }> }
   await page.goto(`/sites/${sitesPayload.data[0].id}`)
   await expect(page).toHaveURL('/')

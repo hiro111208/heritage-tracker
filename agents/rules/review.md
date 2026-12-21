@@ -8,7 +8,6 @@ paths:
 ## Timing
 
 - Must be performed once before creating a pull request, using an AI instance separate from the one used for implementation.
-
 - Re-submit for review after addressing P0 or P1 issues.
 
 ## Review Criteria
@@ -23,17 +22,13 @@ Do not provide the implementation context; pass only the diff (`git diff`) and e
 ## Issue Priority Classification
 
 - **P0 (Mandatory Fix)**: Security issues, data corruption, functional errors. Blocks merging.
-
 - **P1 (Recommended Fix)**: Potential serious bugs, gaps in test coverage. Can be skipped if there is a valid reason.
-
 - **P2 (Minor)**: Style, naming conventions. Fix if time permits; otherwise, mark as a TODO.
 
 ## Completion Criteria
 
 - Pass if there are zero P0 or P1 issues.
-
 - Merging is permitted without fixes if only P2 issues remain.
-
 - If issues cycle repeatedly beyond three rounds, a human must make the final decision.
 
 ## Limitations of Static Review

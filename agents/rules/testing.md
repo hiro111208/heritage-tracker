@@ -3,59 +3,36 @@ paths:
   - .
 ---
 
-# Distinguishing Unit vs. E2E Tests and Prohibiting "Hollowing Out"
+# Testing
 
-## Types and Execution Commands
+Follow `docs/testing-strategy.md`. Prefer `./scripts/verify.sh` as the single local check.
 
-| Type | Tool | Location | Execution | What is being verified? |
-| ---- | ---- | -------- | --------- | ----------------------- |
-| Unit |      |          |           |                         |
-|      |      |          |           |                         |
-| E2E  |      |          |           |                         |
-|      |      |          |           |                         |
+## Types and commands
 
-- Unit test locations should mirror the `src` directory structure.
+| Type | Tool | Location | Execution |
+| ---- | ---- | -------- | --------- |
+| Backend unit | Go `testing` | `backend/internal/**/*_test.go` | `go test ./...` from `backend/` |
+| Backend integration / HTTP | Go `testing` + PostgreSQL | `backend/tests/`, handler tests | `go test ./...` from `backend/` |
+| Frontend unit | Vitest + Testing Library | `frontend/src/**/*.test.ts(x)` | `npm run test` from `frontend/` |
+| E2E | Playwright | `frontend/e2e/` | `npm run test:e2e` from `frontend/` |
 
-- E2E tests require seeding data and launching the application before execution (details below).
+Backend tests need PostgreSQL. Frontend unit tests must not call the live API.
 
-## Distinguishing Unit vs. E2E Tests
+## What each layer covers
 
-Verify via E2E:
+- Unit: pure logic, validation, service rules, React components.
+- Integration / HTTP: SQL, constraints, status codes, auth middleware, user isolation.
+- E2E: catalogue browse/search/filter, detail modal, test sign-in, visited mark/unmark, user isolation.
 
-- Successful completion of user flows.
+## E2E data
 
-Verify via Unit Tests:
+- Seed from `backend/tests/fixtures/e2e.sql`.
+- Do not depend on the full UNESCO CSV for ordinary tests.
+- Do not mock the app API in Playwright.
 
-- Pure calculations, formatting, and validation (no external I/O).
-- Complex branching logic that is difficult to cover comprehensively in E2E tests.
+## Test quality
 
-Delegate to the middle layer (Integration Tests):
-
-- Control flow spanning the database, API routes, and lightweight control logic in Server Actions.
-- Scenarios where E2E testing would require excessive mocking or become too tightly coupled to implementation details.
-
-## E2E Seed Data
-
-E2E tests run against a database populated with fixed seed data.
-
-- Consolidate seed data into a single definition file; do not create ad-hoc "magic values" within tests.
-
-- Prepare the minimum necessary data.
-
-- Execution flow.
-
-- Use existing seed data for read-only tests. For tests involving modifications, create dedicated data using fixtures and clean up afterward (modifying shared seed data can break other tests during parallel execution).
-
-## Prohibiting "Hollowing Out" (Weakening Tests)
-
-- Do not mock internal API responses during E2E tests (the purpose of E2E is to verify integration).
-
-- Do not commit code containing `.only` or `.skip`.
-
-- For new tests, confirm the "Red" state (failure) before implementing the solution.
-
-## Test Independence (Supporting Parallel Execution)
-
-- Each test creates its own dedicated data and cleans it up upon completion.
-
-- Tests must not depend on data created by other tests or on the execution order.
+- Do not commit `.only` or `.skip`.
+- Do not weaken assertions to make a test pass.
+- When the user asks for TDD, follow `agents/skills/tdd.md`.
+- A change is not done until `./scripts/verify.sh` passes. Add `--e2e` when UI journeys, API behaviour used by the UI, fixtures, or CI change.

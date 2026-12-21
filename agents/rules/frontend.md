@@ -8,104 +8,33 @@ paths:
 ## General Rules
 
 - Use React with TypeScript.
-
-- Mobile first design.
+- Use mobile-first layout.
+- Use arrow function components.
 
 ## Architecture
 
-- Use Package by Feature (organizing by business feature) as the base.
-- Introduce Clean Architecture layers only to features that become complex.
+- Organise by feature under `frontend/src/features/`: `catalogue`, `visited`, `site-detail`, `auth`.
+- Keep shared UI in `frontend/src/components/` and HTTP clients in `frontend/src/api/`.
+- One file, one responsibility.
+- Keep fetch logic in `frontend/src/api/`. Pages and components call those clients.
+- Do not put catalogue or visited business rules only in JSX when they can be a named function.
 
-### Single Responsibility per File
+Current layout:
 
-- You should be able to describe the file's role in a single sentence.
-
-- If a file becomes bloated, split it along the boundaries of responsibilities.
-
-### Feature Boundaries
-
-- Do not query tables belonging to other features directly; go through the service functions of the owning feature.
-
-- Do not write business logic or queries directly in controllers; simply call service functions.
-
-### Separation of Side Effects (Functional Core / Imperative Shell)
-
-- Consolidate business decisions, calculations, and data transformations into pure functions (Functional Core).
-
-- Push DB I/O, external API calls, time/random number generation, and environment variable access to a thin outer layer, keeping it focused on executing the results returned by the Core (Imperative Shell).
-
-- The goal is to maintain complex logic in a form that can be tested without external dependencies.
-
-### Examples
-
-#### Stage 1 Structure (Feature-Based)
-```
-frontend/
-|-- src/
-|   |-- features/
-|   |   |-- cart/
-|   |   |   |-- CartList.tsx
-|   |   |   |-- useCart.ts
-|   |   |   |-- index.ts
-|   |   |-- product/
-|   |   |   |-- ProductCard.tsx
-|   |   |   |-- useProduct.ts
-|   |   |   |-- index.ts
-|   |   |-- user/
-|   |   |   |-- UserProfile.tsx
-|   |   |   |-- useUser.ts
-|   |   |   |-- index.ts
-|   |-- components/ui/          # Shared UI (Button, etc.)
-|   |-- App.tsx
+``` text
+frontend/src/
+|-- api/
+|-- app/
+|-- components/
+|-- features/auth/
+|-- features/catalogue/
+|-- features/site-detail/
+|-- features/visited/
 ```
 
-#### Stage 2: Organize by Role Within Features
-```
-frontend/
-|-- src/features/
-|   ├── cart/
-|   |   ├── components/          # UI components
-│   │   ├── CartList.tsx
-│   │   └── CartItem.tsx
-|   |   ├── hooks/               # Custom hooks
-│   │   |   ├── useCart.ts
-│   │   |   └── useDiscount.ts
-│   ├── utils/               # Utility functions
-│   │   |   └── calculateTotal.ts
-│   │   |-- types/               # TypeScript type definitions
-│   │   |   └── index.ts
-│   └── index.ts
-|-- product/
-│   ├── components/
-│   ├── hooks/
-│   ├── utils/
-│   ├── types/
-│   └── index.ts
-└── user/
-    └── ...
-```
+## UI behaviour
 
-#### Stage 3: Introducing Clean Architecture Layers
-```
-frontend/
-|-- src/features/
-|   ├── cart/
-|   |   ├── types/               # Type definitions only
-|   |   |   └── index.ts
-|   |   ├── domain/              # Business logic (pure functions)
-|   |   |   └── priceCalculation.ts
-|   |   ├── useCases/            # Use cases (operation units like "add to cart")
-|   |   |   └── applyDiscount.ts
-|   |   ├── infrastructure/      # External system integration (API, etc.)
-|   |   |   └── cartRepository.ts
-|   |   ├── hooks/               # React hooks
-|   |   |   └── useCart.ts
-|   |   ├── components/          # UI components
-|   |   |   └── CartList.tsx
-|   |   └── index.ts
-|   |-- ...
-```
-
-## React Rules
-
-- Use arrow function components instead of class components.
+- Catalogue keyword, country, and page live in the URL query string.
+- Search runs on the Search button, not on every keystroke.
+- Property details open in a modal. Opening the modal does not change the catalogue URL.
+- Render catalogue text as React text. Do not use `dangerouslySetInnerHTML`.

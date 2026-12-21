@@ -94,29 +94,21 @@ npm run dev
 
 ## Tests
 
-Backend, from `backend/`:
+Run the full local check from the repository root. Backend tests need PostgreSQL on `localhost:5432`.
 
 ```bash
-gofmt -w .
-go vet ./...
-go test ./...
+./scripts/verify.sh
 ```
 
-Integration tests use local PostgreSQL at `localhost:5432` by default. Override with `TEST_DATABASE_URL` if needed.
+That command runs `gofmt`, `go vet`, `go test`, frontend lint, Vitest, and the frontend build.
 
-Frontend, from `frontend/`:
+Playwright E2E needs fixture data, the API, and the frontend. See `.github/workflows/ci.yml` for the CI setup.
 
 ```bash
-npm run lint
-npm run test
-npm run build
+./scripts/verify.sh --e2e
 ```
 
-Playwright E2E needs the API and frontend running. See `.github/workflows/ci.yml` for the CI setup.
-
-```bash
-npm run test:e2e
-```
+Backend tests truncate catalogue tables. If the local `heritage` database holds imported data, point `TEST_DATABASE_URL` at a disposable database.
 
 ## Docs
 

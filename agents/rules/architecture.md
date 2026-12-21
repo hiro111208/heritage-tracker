@@ -5,42 +5,38 @@ paths:
 
 # Architecture
 
-## Structure (Where to place what)
+Follow `docs/architecture.md`. This repo is a Go API plus a React frontend.
 
-```
-src/
-|-- features/<feature-name>/ # Core logic; organized by feature
-|   |-- <feature-name>.controller.<file-extension> # Request entry point; contains no business logic
-|   |-- <feature-name>.service.<file-extension> # Business logic
-|   |-- <feature-name>.repository.<file-extension> # Database read/write operations
-|   |-- <feature-name>.types.<file-extension> # Type definitions
-|-- lib/ # Shared logic used across features only
-```
+## Backend
 
-If unsure, ask yourself these questions in this order:
+Place code by layer under `backend/internal/`:
 
-1. Business logic for a specific feature -> `features/<feature-name>/`
+- `domain/` – entities and value types
+- `repository/` – data-access contracts
+- `postgres/` – PostgreSQL adapters
+- `service/` – use cases and business rules
+- `handler/` – HTTP parsing and DTO mapping
+- `middleware/` – auth and cross-cutting HTTP concerns
+- `router/` – route registration
+- `config/` – environment loading
 
-2. Infrastructure not belonging to any specific feature -> `lib/`
+Dependency direction: `handler -> service -> repository interface <- postgres`.
 
-3. Logic shared across multiple features -> Do not rush to centralize it; place it within each feature first.
+`cmd/api/main.go` is the composition root. Do not put SQL in handlers or business logic in repositories beyond persistence.
 
-## Single Responsibility per File
+## Frontend
 
-- You should be able to describe the file's role in a single sentence.
+Place UI by feature under `frontend/src/features/`:
 
-- If a file becomes bloated, split it along the boundaries of responsibilities.
+- `catalogue/`, `visited/`, `site-detail/`, `auth/`
+- Shared UI in `frontend/src/components/`
+- HTTP clients in `frontend/src/api/`
 
-## Feature Boundaries
+The frontend talks to the Go API. It does not query PostgreSQL.
 
-- Do not query tables belonging to other features directly; go through the service functions of the owning feature.
+## Shared rules
 
-- Do not write business logic or queries directly in controllers; simply call service functions.
-
-## Separation of Side Effects (Functional Core / Imperative Shell)
-
-- Consolidate business decisions, calculations, and data transformations into pure functions (Functional Core).
-
-- Push DB I/O, external API calls, time/random number generation, and environment variable access to a thin outer layer, keeping it focused on executing the results returned by the Core (Imperative Shell).
-
-- The goal is to maintain complex logic in a form that can be tested without external dependencies.
+- One file, one responsibility.
+- Keep business decisions in pure functions where practical.
+- Push DB I/O, HTTP, time, and environment access to a thin outer layer.
+- Do not accept a client-supplied user ID for personal operations. Scope visited data by the verified JWT subject.
