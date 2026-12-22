@@ -28,6 +28,7 @@ heritage-tracker/
   docs/
   supabase/
   AGENTS.md
+  REVIEW.md
   docker-compose.yaml
 ```
 
@@ -194,6 +195,12 @@ npm run build
 ```
 
 Run integration tests against a disposable PostgreSQL database. Never run destructive test setup against production.
+
+## 9.1 Pull requests
+
+Do not commit, push, or merge directly to `main`. Work on a branch, run `./scripts/verify.sh` and `./scripts/verify.sh --e2e` when the change needs it, review the change with `REVIEW.md` and the reviewer agents, then open a pull request. Review again after the pull request is opened. Wait for a passing post-pull-request review gate on the latest pull request head, a successful merge-time `git fetch origin main`, an up-to-date branch against current `main`, and green CI on the latest pull request commit before asking for a human merge. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
+
+Recommended GitHub settings: require a pull request before merging to `main`, require approving reviews, dismiss stale approvals when new commits are pushed, require the `backend`, `frontend`, and `e2e` CI checks to pass, require the branch to be up to date with `main`, and do not allow bypassing those protections.
 
 ## 10. Secrets and Git hygiene
 

@@ -133,6 +133,12 @@ Playwright E2E needs fixture data, the API, and the frontend. See `.github/workf
 
 Backend tests truncate catalogue tables. Keep `TEST_DATABASE_URL` pointed at the disposable `heritage` database on port `5432`.
 
+## Pull requests
+
+Do not commit, push, or merge directly to `main`. Use a branch, run `./scripts/verify.sh` and `./scripts/verify.sh --e2e` when the change needs it, review the change with [`REVIEW.md`](REVIEW.md), and open a pull request. Review again after the pull request is opened. CI runs on every pull request. A human merges after the post-pull-request review gate passes on the latest pull request head, `git fetch origin main` succeeds at merge time, the branch is up to date with current `main`, and CI is green on the latest pull request commit. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
+
+Recommended GitHub settings: require a pull request before merging to `main`, require approving reviews, dismiss stale approvals when new commits are pushed, require the `backend`, `frontend`, and `e2e` CI checks to pass, require the branch to be up to date with `main`, and do not allow bypassing those protections.
+
 ## Production
 
 Production still uses hosted Supabase Auth and PostgreSQL. Point the same environment variables at the hosted project, and apply only `backend/migrations`.
