@@ -199,7 +199,7 @@ Run integration tests against a disposable PostgreSQL database. Never run destru
 
 ## 9.1 Intent
 
-Start a product or process change by writing `intent/<slug>.md` from `intent/TEMPLATE.md`. A human accepts the intent before planning or implementation. The plan in `agents/plans/` names that intent file. If the intent conflicts with a `docs/` baseline, stop. The baselines win.
+Start a product or process change by writing `intent/<slug>/intent.md` from `intent/TEMPLATE.md`. A human accepts the intent, then write `intent/<slug>/spec.md` from `intent/SPEC_TEMPLATE.md`. A human accepts the spec before planning or implementation. The plan is `intent/<slug>/plan.md` and names that folder's `intent.md` and `spec.md`. If the intent or spec conflicts with a `docs/` baseline, stop. The baselines win.
 
 ## 9.2 Pull requests
 

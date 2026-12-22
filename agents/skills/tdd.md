@@ -9,7 +9,7 @@ description: Implement feature additions and bug fixes using Test-Driven Develop
 
 - Read the rule file (testing.md and the one corresponding to the changed path).
 
-- Read the `intent/<slug>.md` named by the plan in full. Base expected behaviour on that accepted intent, the `docs/` baselines, and the plan; do not treat the implementation code as the definitive standard. Stop if the named intent is missing or `Status` is not `accepted`. If the intent conflicts with a `docs/` baseline, stop. The baselines win.
+- Read the plan at `intent/<slug>/plan.md`. Stop if the plan is missing or lives anywhere else. Read the `intent/<slug>/intent.md` and `intent/<slug>/spec.md` named by the plan in full. Stop if those files are not in the same `intent/<slug>/` folder as the plan, the spec does not name that folder's `intent.md`, or the spec `Date` is earlier than the intent `Date`. Base expected behaviour on that accepted intent, the accepted spec, the `docs/` baselines, and the plan; do not treat the implementation code as the definitive standard. Stop if the named intent or spec is missing or either `Status` is not `accepted`. If the intent or spec conflicts with a `docs/` baseline, stop. The baselines win.
 
 - If the expected result is ambiguous or the specifications and implementation are inconsistent, do not write tests based on assumptions; instead, halt the process and report the issue.
 

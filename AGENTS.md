@@ -18,10 +18,10 @@ Unauthenticated users can list, search, filter, and open property details. Signe
 - `backend/` – Go API, migrations, importer, and backend tests
 - `frontend/` – React app, unit tests, and Playwright E2E
 - `docs/` – product requirements, architecture, database, OpenAPI, testing, and development guide
-- `intent/` – per-change intent files; start here before planning a change
+- `intent/` – per-change folders with `intent.md`, `spec.md`, and `plan.md`; start here before planning a change
 - `agents/rules/` – agent rules
 - `.cursor/rules` – symlink to `agents/rules/`; Cursor loads these files
-- `agents/plans/` – accepted implementation plans
+- `agents/plans/` – historical implementation plans; new plans live in `intent/<slug>/plan.md`
 - `agents/skills/` – reusable agent workflows
 - `.cursor/skills` – symlink to `agents/skills/`
 - `.cursor/agents/` – review and requirement subagents
@@ -43,7 +43,7 @@ Backend tests need disposable PostgreSQL at `localhost:5432`, or `TEST_DATABASE_
 
 Run `./scripts/verify.sh` before claiming work is done. Run `./scripts/verify.sh --e2e` when a change affects UI journeys, API behaviour used by the UI, fixtures, or CI.
 
-Start a product or process change from an accepted file in `intent/`. Follow `agents/skills/capture-intent.md`. Do not plan or implement unless the intent `Status` is `accepted`. Name the intent file in the plan under `agents/plans/`. If the intent conflicts with a `docs/` baseline, stop. The baselines win.
+Start a product or process change from an accepted `intent/<slug>/intent.md`. Follow `agents/skills/capture-intent.md`, then `agents/skills/write-spec.md`. Do not plan or implement unless the intent and spec `Status` are both `accepted`. Do not plan from a spec written for an earlier intent. Write the plan as `intent/<slug>/plan.md` and name that folder's `intent.md` and `spec.md`. If the intent or spec conflicts with a `docs/` baseline, stop. The baselines win.
 
 Do not commit, push, or merge directly to `main`. Put the change on a branch, run `./scripts/verify.sh` and `./scripts/verify.sh --e2e` when required above, review the change with `REVIEW.md` and the `design-reviewer`, `edge-case-reviewer`, and `security-reviewer` agents, then open a pull request. Review again after the pull request is opened. A human merges to `main` after the post-pull-request review gate passes on the latest pull request head, `git fetch origin main` succeeds at merge time, the branch is up to date with current `main`, and CI is green on the latest pull request commit. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
 
