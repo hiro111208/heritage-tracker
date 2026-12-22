@@ -133,6 +133,10 @@ Playwright E2E needs fixture data, the API, and the frontend. See `.github/workf
 
 Backend tests truncate catalogue tables. Keep `TEST_DATABASE_URL` pointed at the disposable `heritage` database on port `5432`.
 
+## Intent
+
+Start a change by capturing it in `intent/`. Use `intent/TEMPLATE.md`. A human accepts the intent before planning or implementation. See [`intent/README.md`](intent/README.md).
+
 ## Pull requests
 
 Do not commit, push, or merge directly to `main`. Use a branch, run `./scripts/verify.sh` and `./scripts/verify.sh --e2e` when the change needs it, review the change with [`REVIEW.md`](REVIEW.md), and open a pull request. Review again after the pull request is opened. CI runs on every pull request. A human merges after the post-pull-request review gate passes on the latest pull request head, `git fetch origin main` succeeds at merge time, the branch is up to date with current `main`, and CI is green on the latest pull request commit. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
@@ -145,6 +149,7 @@ Production still uses hosted Supabase Auth and PostgreSQL. Point the same enviro
 
 ## Docs
 
+- [Intent home](intent/README.md)
 - [Product requirements](docs/product-requirements.md)
 - [Architecture](docs/architecture.md)
 - [Database](docs/database.md)

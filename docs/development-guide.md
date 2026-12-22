@@ -2,7 +2,7 @@
 
 **Version:** 1.0\
 **Status:** Initial guide; update commands as implementation lands\
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 ## 1. Prerequisites
 
@@ -26,6 +26,7 @@ heritage-tracker/
   backend/
   frontend/
   docs/
+  intent/
   supabase/
   AGENTS.md
   REVIEW.md
@@ -196,7 +197,11 @@ npm run build
 
 Run integration tests against a disposable PostgreSQL database. Never run destructive test setup against production.
 
-## 9.1 Pull requests
+## 9.1 Intent
+
+Start a product or process change by writing `intent/<slug>.md` from `intent/TEMPLATE.md`. A human accepts the intent before planning or implementation. The plan in `agents/plans/` names that intent file. If the intent conflicts with a `docs/` baseline, stop. The baselines win.
+
+## 9.2 Pull requests
 
 Do not commit, push, or merge directly to `main`. Work on a branch, run `./scripts/verify.sh` and `./scripts/verify.sh --e2e` when the change needs it, review the change with `REVIEW.md` and the reviewer agents, then open a pull request. Review again after the pull request is opened. Wait for a passing post-pull-request review gate on the latest pull request head, a successful merge-time `git fetch origin main`, an up-to-date branch against current `main`, and green CI on the latest pull request commit before asking for a human merge. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
 

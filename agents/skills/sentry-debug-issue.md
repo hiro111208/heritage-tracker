@@ -26,7 +26,7 @@ Collect all available information about the issue before developing a theory. Th
 ## Cross-Reference with Code Before Fixing
 
 Compare Sentry data against the actual codebase before applying a fix.
-If the event records a specific release, cross-reference against that revision rather than `main`. Accompany the fix with a test that reproduces the failure. Use synthetic test data; do not use raw values ​​from the event itself.
+If the event records a specific release, cross-reference against that revision rather than `main`. Do not implement a fix unless the change has an accepted intent named by a plan. Follow `agents/skills/capture-intent.md` when that intent does not exist yet. Accompany the fix with a test that reproduces the failure. Use synthetic test data; do not use raw values ​​from the event itself.
 
 ## Resolve via Commits
 

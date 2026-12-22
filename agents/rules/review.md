@@ -11,9 +11,9 @@ Follow `REVIEW.md`.
 
 - Do not commit, push, or merge directly to `main`. Put the change on a branch and open a pull request. If the current branch is `main`, stop.
 - Run review on that branch before creating the pull request, using reviewers separate from the implementation session.
-- Refresh the base with `git fetch origin main`. If that fetch fails, stop. Then review the full set in `REVIEW.md`: the branch diff against current `origin/main` or `main`, `git diff HEAD`, and every untracked file read in full.
-- If any reviewed file changes after a passing review, including unstaged tracked edits, review again before opening or updating the pull request.
-- After the pull request is opened, confirm with `gh pr view --json state,headRefOid` that the pull request is open, that local `HEAD` matches `headRefOid`, and that the working tree is clean. If that check fails, stop. Then review the same full set again, plus `gh pr diff`. If `gh pr diff` fails, stop. Review again if later commits, unstaged edits, or untracked files change that set.
+- Refresh the base with `git fetch origin main`. If that fetch fails, stop. Then review the full set in `REVIEW.md`: the branch diff against current `origin/main` or `main`, `git diff HEAD`, every untracked file read in full, and the `intent/<slug>.md` named by the plan, even if that file is already on `main`.
+- If any reviewed file changes after a passing review, including unstaged tracked edits or a changed named intent, review again before opening or updating the pull request.
+- After the pull request is opened, confirm with `gh pr view --json state,headRefOid` that the pull request is open, that local `HEAD` matches `headRefOid`, and that the working tree is clean. If that check fails, stop. Then review the same full set again, plus `gh pr diff`. If `gh pr diff` fails, stop. Review again if later commits, unstaged edits, untracked files, or the named intent change that set.
 - Write unresolved P0 and P1 findings on the pull request.
 - Re-submit for review after addressing P0 or P1 issues.
 - Open the pull request only after every reviewed file is committed and pushed.
@@ -21,13 +21,14 @@ Follow `REVIEW.md`.
 
 ## Review Criteria
 
-Do not provide the implementation context; pass only the review set and evaluate based on the following points:
+Do not provide the implementation context; pass only the review set, the plan, and the intent named by the plan, then evaluate based on the following points:
 
 1. Security: Missing authorization, injection vulnerabilities, exposure of sensitive information.
 2. Testing: Presence of tests covering the changes, detection of ineffective ("hollow") tests.
 3. Design: "One file, one responsibility" principle; verification of functional boundaries (adherence to `architecture.md`).
 4. Rule Compliance: Conflicts with relevant rules under `agents/rules/`.
-5. Plan Compliance: The diff matches the accepted plan in `agents/plans/` when a plan exists.
+5. Plan Compliance: The diff matches the accepted plan in `agents/plans/`. If no plan exists, stop.
+6. Intent Compliance: Read the `intent/<slug>.md` named by the plan in full, even if it is already on `main`. Stop if the plan names no intent, the file is missing, or `Status` is not `accepted`. The diff must match that accepted intent. If the intent conflicts with `docs/` baselines, stop. The baselines win.
 
 ## Issue Priority Classification
 
