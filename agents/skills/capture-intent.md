@@ -1,6 +1,6 @@
 ---
 name: capture-intent
-description: Capture a change as intent/<slug>.md from intent/TEMPLATE.md. Use when starting a new feature, bug fix, process change, or when the user describes a problem, idea, or requested outcome.
+description: Capture a change as intent/<slug>/intent.md from intent/TEMPLATE.md. Use when starting a new feature, bug fix, process change, or when the user describes a problem, idea, or requested outcome.
 ---
 
 # capture-intent
@@ -32,19 +32,20 @@ Keep the originator's wording. Do not invent requirements.
 
 ## 3. Write the file
 
-Choose a short lowercase slug that matches `^[a-z0-9-]+$`. Refuse any other character, including path separators. Refuse the reserved slugs `readme` and `template`. Write `intent/<slug>.md` from the template. Do not record tokens, passwords, API keys, or other secrets.
+Choose a short lowercase slug that matches `^[a-z0-9-]+$`. Refuse any other character, including path separators. Refuse the reserved slugs `readme`, `template`, and `spec-template`. Write `intent/<slug>/intent.md` from the template. Do not record tokens, passwords, API keys, or other secrets.
 
 - Set `Status: draft`
 - Set `Author` to the originator if known; otherwise use a neutral description
 - Set `Date` to today
-- If `intent/<slug>.md` already exists with `Status: rejected` or `Status: shipped`, do not overwrite it; choose a new slug
-- If `intent/<slug>.md` already exists with `Status: accepted`, do not overwrite it and leave it accepted. To change that intent, set `Status: draft` first, rewrite the file, and wait for a new human acceptance
+- If `intent/<slug>/intent.md` already exists with `Status: rejected` or `Status: shipped`, do not overwrite it; choose a new slug
+- If `intent/<slug>/intent.md` already exists with `Status: accepted`, do not overwrite it and leave it accepted. To change that intent, set `Status: draft` first, rewrite the file, and wait for a new human acceptance. When the intent `Status` is set to `draft`, also set any existing spec for that slug to `Status: draft`
+- Do not reuse a leftover `accepted` folder for a new change. Start a new slug
 - If the intent conflicts with a `docs/` baseline, stop and report the conflict. The baselines win
 
 ## 4. Stop for acceptance
 
-Show the draft to the human. Leave `Status: draft` until the human explicitly accepts the intent. If the human rejects the intent, set `Status: rejected`. Do not start design, planning, or implementation unless `Status` is `accepted`.
+Show the draft to the human. Leave `Status: draft` until the human explicitly accepts the intent. If the human rejects the intent, set `Status: rejected`. Do not start design, planning, or implementation unless the intent `Status` is `accepted`. After the intent is accepted, follow `agents/skills/write-spec.md`. Do not plan or implement unless the spec `Status` is also `accepted`.
 
 ## 5. After acceptance
 
-Only after the human explicitly accepts the intent, set `Status: accepted`. Planning may then write `agents/plans/<slug>.md` and name this intent file.
+Only after the human explicitly accepts the intent, set `Status: accepted`. Follow `agents/skills/write-spec.md`. Do not plan or implement until the spec `Status` is `accepted`.

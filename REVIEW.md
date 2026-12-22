@@ -1,6 +1,6 @@
 # Review instructions
 
-Use this file for every change that will land on `main`, including the local review before a pull request exists and the review of the opened pull request. Pass the review set, the relevant plan, and the intent file named by that plan. Do not rely on the implementation conversation.
+Use this file for every change that will land on `main`, including the local review before a pull request exists and the review of the opened pull request. Pass the review set, the plan at `intent/<slug>/plan.md`, and the intent and spec files named by that plan. Do not rely on the implementation conversation. If the plan is not `intent/<slug>/plan.md`, stop.
 
 ## Review set
 
@@ -11,7 +11,7 @@ Collect all of the following. A plain `git diff` is not enough. Refresh the base
 1. `git diff origin/main...HEAD` when `origin/main` exists; otherwise `git diff main...HEAD`
 2. `git diff HEAD` for unstaged and staged tracked changes
 3. Every untracked file from `git ls-files --others --exclude-standard`, excluding ignored paths. Read each of those files in full. Untracked files do not appear in `git diff`.
-4. The `intent/<slug>.md` file named by the plan. Read that file in full even if it is already on `main` and does not appear in the diff. If the plan names no intent, the named file is missing, or `Status` is not `accepted`, stop. If the intent conflicts with `docs/` baselines, stop. The baselines win.
+4. The `intent/<slug>/intent.md` and `intent/<slug>/spec.md` files named by the plan. Read both files in full even if they are already on `main` and do not appear in the diff. Stop if the plan names no intent or spec, a named file is missing, either `Status` is not `accepted`, the named files are not in the same `intent/<slug>/` folder, the spec does not name that folder's `intent.md`, the spec `Date` is earlier than the intent `Date`, or a named file is `intent/SPEC_TEMPLATE.md` or another root template. If the intent or spec conflicts with `docs/` baselines, stop. The baselines win.
 
 If any file in the review set changes after a passing review, review again before opening or updating the pull request.
 
@@ -26,7 +26,7 @@ Run these passes and tag each finding with its pass:
 - Bugs: logic errors, broken edge cases, regressions, missing failure paths
 - Security: authorization gaps, injection, secret or token exposure
 - Testing: missing coverage for the change, hollow tests, weakened assertions
-- Compliance: the change matches the accepted intent named by the plan, the accepted plan, `docs/` baselines, and `agents/rules/`
+- Compliance: the change matches the accepted intent and spec named by the plan, the accepted plan, `docs/` baselines, and `agents/rules/`
 
 Launch the existing reviewers in parallel:
 

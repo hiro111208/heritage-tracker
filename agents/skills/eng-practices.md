@@ -7,7 +7,7 @@ description: Before submitting a PR, self-review the REVIEW.md review set using 
 
 ## 1. Reread the diff
 
-Read the review set from `REVIEW.md` as if you were the reviewer: refresh `origin/main` with `git fetch origin main`, stop if that fetch fails, then read the branch diff against current `origin/main` or `main`, `git diff HEAD`, each untracked file in full, and the `intent/<slug>.md` named by the plan. Stop if the plan names no intent, the named file is missing, or `Status` is not `accepted`. If the intent conflicts with `docs/` baselines, stop. The baselines win.
+Read the review set from `REVIEW.md` as if you were the reviewer: refresh `origin/main` with `git fetch origin main`, stop if that fetch fails, then read the branch diff against current `origin/main` or `main`, `git diff HEAD`, each untracked file in full, and the `intent/<slug>/intent.md` and `intent/<slug>/spec.md` named by the plan. Stop if the plan names no intent or spec, a named file is missing, either `Status` is not `accepted`, the named files are not in the same `intent/<slug>/` folder, the spec does not name that folder's `intent.md`, the spec `Date` is earlier than the intent `Date`, or a named file is `intent/SPEC_TEMPLATE.md` or another root template. If the intent or spec conflicts with `docs/` baselines, stop. The baselines win.
 
 ## 2. Apply the checklist
 

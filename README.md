@@ -135,7 +135,7 @@ Backend tests truncate catalogue tables. Keep `TEST_DATABASE_URL` pointed at the
 
 ## Intent
 
-Start a change by capturing it in `intent/`. Use `intent/TEMPLATE.md`. A human accepts the intent before planning or implementation. See [`intent/README.md`](intent/README.md).
+Start a change in `intent/<slug>/`. Capture `intent.md` from `intent/TEMPLATE.md`. A human accepts the intent, then a spec is written from `intent/SPEC_TEMPLATE.md`. A human accepts the spec before planning or implementation. See [`intent/README.md`](intent/README.md).
 
 ## Pull requests
 
