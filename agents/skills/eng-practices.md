@@ -1,13 +1,13 @@
 ---
 name: eng-practices
-description: Before submitting a PR, self-review your `git diff` using the Google Engineering Practices checklist. Use this step after completing the implementation – right before committing, pushing, and opening the PR. Source: https://google.github.io/eng-practices/ (CC BY 3.0)
+description: Before submitting a PR, self-review the REVIEW.md review set using the Google Engineering Practices checklist. Use this step after completing the implementation – right before committing, pushing, and opening the PR. Source: https://google.github.io/eng-practices/ (CC BY 3.0)
 ---
 
 # eng-practices
 
 ## 1. Reread the diff
 
-Read through `git diff main...HEAD` as if you were the reviewer.
+Read the review set from `REVIEW.md` as if you were the reviewer: refresh `origin/main` with `git fetch origin main`, stop if that fetch fails, then read the branch diff against current `origin/main` or `main`, `git diff HEAD`, and each untracked file in full.
 
 ## 2. Apply the checklist
 

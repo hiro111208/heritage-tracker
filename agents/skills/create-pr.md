@@ -7,9 +7,11 @@ description: Once implementation is complete, draft the PR body—structured int
 
 ## 1. Gather diffs and context
 
-- Understand the full scope of changes using `git diff main...HEAD`.
+- Confirm the current branch is not `main`. If it is `main`, stop.
 
-- Review the corresponding plan (in `agents/plans/`) and the AI ​​review results from the implementation phase.
+- Refresh the base with `git fetch origin main`. If that fetch fails, stop. Understand the full scope of changes using the review set in `REVIEW.md`: the branch diff against current `origin/main` or `main`, `git diff HEAD`, and every untracked file read in full.
+
+- Review the corresponding plan (in `agents/plans/`) and the AI review results from `REVIEW.md`.
 
 ## 2. Draft the PR body
 
@@ -21,10 +23,10 @@ Write the content using the following headings, arranged so a reviewer can under
 
 - Tests: Tests added or modified, and local execution results.
 
-- Review Focus: Specific areas requiring attention, scope of impact, and any pending items.
+- Review Focus: Specific areas requiring attention, scope of impact, unresolved P0 or P1 findings, recorded P1 skip reasons, and any pending items.
 
 Save the draft in `docs/pr/` and obtain human approval before posting.
 
 ## 3. Post the PR
 
-After approval, create the PR using `gh pr create` and provide the drafted body text. Since CI and AI mutual reviews will run automatically, wait for those results before submitting the PR for human review.
+Do not open the pull request unless the pre-PR `REVIEW.md` pass is done. Commit and push every reviewed file, including previously untracked files, before creating the pull request. Confirm the working tree is clean. After approval, create the PR using `gh pr create` and provide the drafted body text. CI runs on the pull request. AI review does not run automatically; the pre-PR `REVIEW.md` pass must already be done, and the post-PR review of the three-part set plus the pull request diff must also pass. Repeat review if later commits, unstaged tracked edits, or untracked files change the review set. Write unresolved P0 and P1 findings on the pull request. Wait for that passing review gate on the latest pull request head, a successful merge-time `git fetch origin main`, an up-to-date branch against current `main`, and green CI on the latest pull request commit before asking for a human merge. A skipped, missing, cancelled, timed-out, or failed CI run is not green.

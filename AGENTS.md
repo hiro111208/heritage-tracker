@@ -24,6 +24,7 @@ Unauthenticated users can list, search, filter, and open property details. Signe
 - `agents/skills/` – reusable agent workflows
 - `.cursor/skills` – symlink to `agents/skills/`
 - `.cursor/agents/` – review and requirement subagents
+- `REVIEW.md` – pull request review policy
 - `scripts/verify.sh` – one-command local verification
 
 ## Key Commands
@@ -41,6 +42,8 @@ Backend tests need disposable PostgreSQL at `localhost:5432`, or `TEST_DATABASE_
 
 Run `./scripts/verify.sh` before claiming work is done. Run `./scripts/verify.sh --e2e` when a change affects UI journeys, API behaviour used by the UI, fixtures, or CI.
 
+Do not commit, push, or merge directly to `main`. Put the change on a branch, run `./scripts/verify.sh` and `./scripts/verify.sh --e2e` when required above, review the change with `REVIEW.md` and the `design-reviewer`, `edge-case-reviewer`, and `security-reviewer` agents, then open a pull request. Review again after the pull request is opened. A human merges to `main` after the post-pull-request review gate passes on the latest pull request head, `git fetch origin main` succeeds at merge time, the branch is up to date with current `main`, and CI is green on the latest pull request commit. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
+
 ## Application of Development Rules
 
 When reading, modifying, or reviewing files, first consult the rules that match the target path.
@@ -55,6 +58,7 @@ Rules live in `agents/rules/`. `.cursor/rules` is a symlink to that directory. E
 | `frontend/**` | `agents/rules/frontend.md` |
 | `docs/**` | `agents/rules/architecture.md`, `testing.md` |
 | `.github/**`, `scripts/**`, `docker-compose.yaml` | `agents/rules/testing.md`, `docker.md` |
+| `REVIEW.md` | `agents/rules/review.md` |
 
 - If a rule conflicts with the specifications, do not proceed based on assumptions; instead, stop work and report the conflict.
 - Product and design source of truth: `docs/product-requirements.md`, `docs/architecture.md`, `docs/database.md`, `docs/openapi.yaml`, `docs/testing-strategy.md`.
