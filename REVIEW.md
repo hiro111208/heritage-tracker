@@ -1,6 +1,6 @@
 # Review instructions
 
-Use this file for every change that will land on `main`, including the local review before a pull request exists and the review of the opened pull request. Pass the review set and the relevant plan. Do not rely on the implementation conversation.
+Use this file for every change that will land on `main`, including the local review before a pull request exists and the review of the opened pull request. Pass the review set, the relevant plan, and the intent file named by that plan. Do not rely on the implementation conversation.
 
 ## Review set
 
@@ -11,12 +11,13 @@ Collect all of the following. A plain `git diff` is not enough. Refresh the base
 1. `git diff origin/main...HEAD` when `origin/main` exists; otherwise `git diff main...HEAD`
 2. `git diff HEAD` for unstaged and staged tracked changes
 3. Every untracked file from `git ls-files --others --exclude-standard`, excluding ignored paths. Read each of those files in full. Untracked files do not appear in `git diff`.
+4. The `intent/<slug>.md` file named by the plan. Read that file in full even if it is already on `main` and does not appear in the diff. If the plan names no intent, the named file is missing, or `Status` is not `accepted`, stop. If the intent conflicts with `docs/` baselines, stop. The baselines win.
 
 If any file in the review set changes after a passing review, review again before opening or updating the pull request.
 
-Before choosing the pre-PR or post-PR path, run `gh pr view --json state,headRefOid` when `gh` is available. If that command reports that no pull request exists, review the three-part set. If `gh` is unavailable during a local review and no pull request is known to exist, review the three-part set.
+Before choosing the pre-PR or post-PR path, run `gh pr view --json state,headRefOid` when `gh` is available. If that command reports that no pull request exists, review the review set. If `gh` is unavailable during a local review and no pull request is known to exist, review the review set.
 
-If a pull request is known to exist, or if `gh pr view` succeeds, confirm that `state` is `OPEN` and that local `HEAD` matches `headRefOid`. If `gh pr view` fails after a pull request is known to exist, `state` is not `OPEN`, or the SHAs differ, stop. Confirm the working tree is clean. If the working tree is dirty, stop. Then review the same three-part set again, and also review the pull request diff from `gh pr diff`. If `gh pr diff` fails, stop. Do not replace the three-part set with the pull request diff alone. Write unresolved P0 and P1 findings on the pull request.
+If a pull request is known to exist, or if `gh pr view` succeeds, confirm that `state` is `OPEN` and that local `HEAD` matches `headRefOid`. If `gh pr view` fails after a pull request is known to exist, `state` is not `OPEN`, or the SHAs differ, stop. Confirm the working tree is clean. If the working tree is dirty, stop. Then review the same review set again, and also review the pull request diff from `gh pr diff`. If `gh pr diff` fails, stop. Do not replace the review set with the pull request diff alone. Write unresolved P0 and P1 findings on the pull request.
 
 ## Passes
 
@@ -25,7 +26,7 @@ Run these passes and tag each finding with its pass:
 - Bugs: logic errors, broken edge cases, regressions, missing failure paths
 - Security: authorization gaps, injection, secret or token exposure
 - Testing: missing coverage for the change, hollow tests, weakened assertions
-- Compliance: the change matches the accepted plan, `docs/` baselines, and `agents/rules/`
+- Compliance: the change matches the accepted intent named by the plan, the accepted plan, `docs/` baselines, and `agents/rules/`
 
 Launch the existing reviewers in parallel:
 
@@ -59,7 +60,7 @@ Report at most five P2 findings. Summarize the rest as a count.
 - AI findings do not approve or merge a pull request.
 - Refresh `origin/main` with `git fetch origin main` at merge time. If that fetch fails, stop. The pull request branch must be up to date with that current `main`.
 - CI on the latest pull request commit must be green before a human merge. A skipped, missing, cancelled, timed-out, or failed CI run is not green.
-- The post-pull-request review of the three-part set and the pull request diff must pass on the latest pull request head before a human merge.
+- The post-pull-request review of the review set and the pull request diff must pass on the latest pull request head before a human merge.
 - An AI review pass requires that the three reviewers ran and that unresolved P0 and P1 findings are zero. An empty finding list with no reviewer output is not a pass.
 - A human may skip a P1 only with a reason recorded in the pull request description or a pull request comment. That skip is a human decision, not an AI pass.
 - Unresolved P0 findings still block merge after repeated review cycles.
