@@ -29,7 +29,7 @@ Do not record tokens, passwords, API keys, or other secrets in an intent, spec, 
 
 Do not overwrite a `rejected` or `shipped` intent or spec. Start a new slug if the idea returns.
 
-Do not overwrite an `accepted` intent or spec and leave `Status: accepted`. To change an accepted file, set `Status: draft` first, rewrite it, and wait for a new human acceptance. When an accepted intent is set back to `draft`, also set that folder's spec `Status: draft`.
+Do not overwrite an `accepted` intent or spec and leave `Status: accepted`. To change an accepted file, set `Status: draft` first, rewrite it, and wait for a new human acceptance. When an accepted intent is set back to `draft`, also set that folder's spec `Status: draft` only if the spec is `draft` or `accepted`. Do not overwrite a `rejected` or `shipped` spec.
 
 Existing `intent/intent-home.md` and `agents/plans/` files stay in place as historical artifacts.
 

@@ -35,9 +35,9 @@ Write `intent/<slug>/spec.md` from `intent/SPEC_TEMPLATE.md`. Name that folder's
 - Flag concerns where repo rules, skills, baselines, or the intent conflict
 - Do not record tokens, passwords, API keys, or other secrets
 - If the spec conflicts with a `docs/` baseline, stop and report the conflict. The baselines win
-- If the intent was rewritten and accepted again, set any existing spec `Status: draft` and rewrite it from the current intent. Do not plan from a spec written for an earlier intent. This rewrite rule takes precedence over leaving an accepted spec unchanged
+- If `intent/<slug>/spec.md` already exists with `Status: rejected` or `Status: shipped`, do not overwrite it; start a new slug. This rule takes precedence over rewriting a spec after an intent rewrite
+- If the intent was rewritten and accepted again, and the existing spec is `draft` or `accepted`, set that spec `Status: draft` and rewrite it from the current intent. Do not plan from a spec written for an earlier intent. This rewrite rule takes precedence over leaving an accepted spec unchanged
 - If `intent/<slug>/spec.md` already exists with `Status: accepted` and the intent was not rewritten, do not overwrite it and leave it accepted. To change that spec, set `Status: draft` first, rewrite the file, and wait for a new human acceptance
-- If `intent/<slug>/spec.md` already exists with `Status: rejected` or `Status: shipped`, do not overwrite it; start a new slug
 
 ## 3. Stop for acceptance
 
